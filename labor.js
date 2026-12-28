@@ -1,5 +1,5 @@
 // Level minus one. tools/labor.py built and lit it; this file joins it to the house and lets it live.
-import * as T from './three.module.min.js';import{person,Still}from'./leute.js';import{halle}from'./tanks.js';import{wrapA,turnTo,pace}from'./move.js';
+import * as T from './three.module.min.js';import{person,Still,MUT}from'./leute.js';import{halle}from'./tanks.js';import{wrapA,turnTo,pace}from'./move.js';
 const OFF=1000;
 // doors that were missing: two leaves each. n, middle, opening, height; copied from the baked leaves of the examination room
 const LEAF=[];for(let i=0;i<12;i++)LEAF.push({n:'abcdefghijkl'[i],x:116.885+5.97*(i%6),y:i<6?20.7:16.9,w:.8,h:2.3,back:i>5});LEAF.push({n:'EL',x:104.1,y:18.8,w:1,h:2.4,ay:1});
@@ -30,9 +30,8 @@ export function lab(c,o){const{quest,say,obj,items,snd,P,game,G,L,cam,ROOMG,PROB
  // ---- who is there
  const mk=(e,x,y,yaw,z=0)=>{e.pos.set(x,z,-y);e.yaw=yaw;e.L=L;e.mesh.layers.set(1);e.u.uPMip.value=touch?7:8;e.mesh.visible=false;scn.add(e.mesh);e.amb=2.6;crawlers.push(e);return e};
  O.wake=()=>{if(O.made)return;O.made=1;O.halle=halle({O,G,ROOMG,PROBE,crawlRes,L,touch,view});
-  const C=[['sit',-.9,4.9,0,.12,.55],['sit',.85,4.9,-1.4,.10,.8,.16],['wall',.9,4.2,.4,.55,1],['kneel',0,5.35,0,.3,.75],['sit',-1.7,3.7,.5,.2,.45],['chair',-1.2,4.6,.7,.08,.6],['bars',.45,3.02,0,1,1],['chair',-.4,4.3,Math.PI,.15,.5],['stand',-.3,5.2,.3,.25,.9],['kneel',1.0,4.9,2.6,.75,.85],['bars',-.75,3.04,0,1.1,1]];
-  C.forEach(([pose,dx,d,a,rest,m,z],i)=>{const e=mk(new Still(crawlRes,.94+.1*((i*7)%5)/4,pose,rest),CM(i)+dx,CY(i,d),i<6?a:Math.PI-a,z||0);e.morph(m);e.i=i;O.cap.push(e)});
-  {const e=mk(person(guardRes,3,1.02),CM(11)-.2,CY(11,3.7),0);e.u.uHum.value=0;e.i=11;e.wall=1;e.w=0;O.cap.push(e)}
+  const C=[['sit',-.9,4.9,0,.12,.55],['sit',.85,4.9,-1.4,.10,.8,.16],['wall',.9,4.2,.4,.55,1],['kneel',0,5.35,0,.3,.75],['sit',-1.7,3.7,.5,.2,.45],['chair',-1.2,4.6,.7,.08,.6],['bars',.45,3.02,0,1,1],['chair',-.4,4.3,Math.PI,.15,.5],['stand',-.3,5.2,.3,.25,.9],['kneel',1.0,4.9,2.6,.75,.85],['bars',-.75,3.04,0,1.1,1],['stand',-.2,3.7,0,.35,.45]];
+  C.forEach(([pose,dx,d,a,rest,m,z],i)=>{const e=mk(new Still(crawlRes,MUT[i].s,pose,rest),CM(i)+dx,CY(i,d),i<6?a:Math.PI-a,z||0);e.morph(m);e.mutate(MUT[i]);e.i=i;if(i==11){e.wall=1;e.w=0}O.cap.push(e)});
   const e=O.pat=mk(new Still(crawlRes,.98,'lie',.12),107.7,24.45,0);e.morph(.12);
   const f=O.papa=mk(new Still(crawlRes,1.02,'float',.12),188.3,18.8,-Math.PI/2,1.62);f.fl=1;f.morph(.35);f.amb=20;
   const r=(k,s,x,y,yaw,n)=>{const e=mk(person(guardRes,k,s),x,y,yaw);e.n=n;e.big=k==2;e.arms=hands;O.ag.push(e);return e};r(1,1.0,106.98,24.75,Math.PI/2,0);r(1,.96,108.44,24.35,-Math.PI/2,1);r(2,1.13,110.6,24.9,-Math.PI/2,2);r(2,1.15,170,18.8,-Math.PI/2,3);r(2,1.12,149.6,18.8,Math.PI/2,4);

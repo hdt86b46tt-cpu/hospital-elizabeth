@@ -394,7 +394,7 @@ export const COPY=`precision highp float; in vec2 u; out vec4 o; uniform sampler
 export const LENS={t:59*Math.PI/180,k:-.17,rs:1,s:.40};LENS.th=r=>LENS.t*r*(1+LENS.k*r*r)/(1+LENS.k);LENS.tc=Math.tan(LENS.th(LENS.rs));LENS.f0=LENS.t/(1+LENS.k)/LENS.tc;
 // t: wide picture, tf: the middle LENS.s of it with the same number of pixels, so the centre is as sharp as the display
 export const POST=`precision highp float; in vec2 u; out vec4 o;
-uniform sampler2D t,tf,tb,te,td,tv; uniform highp sampler2D tD,tE; uniform vec2 res,resF,uW,uF,ext; uniform float time,asp,ev,bk,iS,grain,jolt,wet; uniform vec4 vel; uniform vec4 uLb[4]; uniform vec3 uSunC,uFog;
+uniform sampler2D t,tf,tb,te,td,tv; uniform highp sampler2D tD,tE; uniform vec2 res,resF,uW,uF,ext; uniform float time,asp,ev,bk,iS,grain,jolt,wet,flt; uniform vec4 vel; uniform vec4 uLb[4]; uniform vec3 uSunC,uFog;
 float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n2(vec2 p,float s){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(vec3(i,s)),h(vec3(i+vec2(1,0),s)),f.x),mix(h(vec3(i+vec2(0,1),s)),h(vec3(i+1.,s)),f.x),f.y);}
 // water on the glass sits far inside the focal plane: it can only be a soft bend and a soft veil, never an outline
@@ -413,7 +413,7 @@ vec4 air(vec2 b,vec2 q0){ ivec2 n=textureSize(tv,0); if(n.x<3)return texelFetch(
  vec2 g=clamp(q0,0.,1.)*vec2(n)-.5,i=floor(g),f=g-i; vec4 s=vec4(0.); float w=0.; for(int y=0;y<2;y++)for(int x=0;x<2;x++){ vec4 e=texelFetch(tv,clamp(ivec2(i)+ivec2(x,y),ivec2(0),n-1),0); float k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*(exp(-abs(e.b-d)*26./(.3+d))+.002)+1e-5; s+=e*k; w+=k; } return s/w; }
 // camera curve: a little crosstalk between the channels keeps leaves from going neon, long shoulder, clean black
 vec3 tone(vec3 x){ x*=.92; x=vec3(dot(x,vec3(.90,.075,.025)),dot(x,vec3(.055,.90,.045)),dot(x,vec3(.040,.115,.845))); x*=mix(.78,1.10,smoothstep(.02,.75,lu(x))); return clamp((x*(2.43*x+.05))/(x*(2.36*x+.62)+.12),0.,1.); }
-void main(){ vec2 p=u*2.-1.; float r=length(p*vec2(asp,1.))/sqrt(asp*asp+1.); vec2 b=lens(p,r),bx=dFdx(b),by=dFdy(b);
+void main(){ vec2 p=u*2.-1.; float r=length(p*vec2(asp,1.))/sqrt(asp*asp+1.); vec2 b=mix(lens(p,r),p,flt),bx=dFdx(b),by=dFdy(b);
  vec4 dr=drops(p*vec2(asp,1.)*.5); b+=dr.xy*vec2(1./asp,1.)*1.2; float ex=exp2(-textureLod(te,vec2(.5),0.).r+ev);
  // how far the picture turns while the shutter is open, right for every angle: short, so only a real jerk smears
  vec4 c0=Sc(b,ex); float gn=1.-min(c0.a,1.); vec2 X=b*ext; vec2 mv=(vec2(vel.x*(1.+X.x*X.x)+vel.y*X.x*X.y,vel.y*(1.+X.y*X.y)+vel.x*X.x*X.y)+vel.z*vec2(X.y,-X.x))/ext; mv*=1.-gn; mv+=b*jolt*.010;
