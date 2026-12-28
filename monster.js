@@ -1,4 +1,4 @@
-import * as T from './three.module.min.js';import{step as gehe}from'./moves.js';
+import * as T from './three.module.min.js';import{step as gehe,da}from'./moves.js';
 import {MIST,SUN} from './shaders.js';
 import {Quad,Biped} from './move.js';
 import {WOUND} from './wunde.js';
@@ -7,7 +7,7 @@ const NB=24;
 const HEAD=`in vec4 aw; in vec4 aj; uniform mat4 uB[${NB}]; mat4 sk(){ return uB[int(aj.x+.5)]*aw.x+uB[int(aj.y+.5)]*aw.y+uB[int(aj.z+.5)]*aw.z+uB[int(aj.w+.5)]*aw.w; }`;
 const HANG=`const vec3 HC=vec3(0.,1.61,0.); uniform vec4 uGd,uHd; uniform vec4 uTh[4]; uniform float uFlr;
 // loose cloth (15 on all fours, 17 upright) and hair (16) follow gravity: free length x (where down is now - where down was when they were draped), then the thighs push the cloth out and the floor stops it
-vec3 hang(vec3 p,float k,vec3 a,vec2 u,vec3 n){ if(k<14.5||k>19.5)return p; if(k>15.5&&k<16.5){ vec3 d=uHd.xyz*a.x*.75; d.x+=sin(uHd.w*2.3+u.x*1.7)*a.x*.03; float i=dot(d,n); d-=n*min(i,0.); return p+d+n*length(d)*.05; } // never into the skull
+vec3 hang(vec3 p,float k,vec3 a,vec2 u,vec3 n){ if(k>27.5&&k<28.5){p.y=max(p.y,uFlr+.004+.004*fract(a.x*37.));return p;} if(k<14.5||k>19.5)return p; if(k>15.5&&k<16.5){ vec3 d=uHd.xyz*a.x*.75; d.x+=sin(uHd.w*2.3+u.x*1.7)*a.x*.03; float i=dot(d,n); d-=n*min(i,0.); return p+d+n*length(d)*.05; } // never into the skull
  float h=u.x; p+=uGd.xyz*h; float w=length(uGd.xyz)+.12; p+=vec3(sin(uGd.w*3.1+a.z*9.+a.y*5.),0.,sin(uGd.w*2.6+a.x*11.+a.y*6.))*h*.045*min(w,1.);
  if(a.y<1.04)for(int i=0;i<2;i++){ vec3 A=uTh[i*2].xyz,b=uTh[i*2+1].xyz-A; float t=clamp(dot(p-A,b)/dot(b,b),0.,1.12); vec3 c=A+b*t,d=p-c; float r=length(d),R=mix(uTh[i*2].w,uTh[i*2+1].w,t),m=max(.030-abs(r-R),0.)/.030; p=c+d/max(r,1e-4)*(max(r,R)+m*m*.0075); }
  p.y=max(p.y,uFlr+.006+.010*fract(a.x*37.)); return p; }
@@ -42,7 +42,15 @@ vec3 lit(vec3 N,vec3 G,vec3 V,vec3 L,vec3 alb,float ro,float th,float skin,float
 uniform float uInf;
 void main(){ vec3 G=normalize(vN+vec3(0.,1e-6,0.)); if(!gl_FrontFacing)G=-G; vec3 V=normalize(cameraPosition-vP),N=G,alb; mat3 Q=mat3(m0,m1,m2); vec3 on=normalize(G*Q+vec3(0.,1e-6,0.)); float met=0.; float ro=.5,th=0.,ao=1.,skin=1.,em=0.,tb=0.; if(uSelf>1.5){if(!gl_FrontFacing)discard;}else if(uSelf>.5&&(vK>7.5&&vK<8.5||vK>5.5&&vK<6.5||vK<5.5&&(abs(vR.x)<.25||vT>1.04)||vK>6.5&&vK<7.5&&(vR.y<.3||abs(vR.x)<.25)))discard;
  float sd=uVar.w;
- if(vK>25.5){ // blued steel, worn bright on the edges, and the dark wood of the grip
+ if(vK>26.5){ // figures with an atlas of their own: 27 guard in armour, 28 patient. tM: hollow, roughness, metal (28: skin)
+  vec3 m=texture(tM,vU).rgb,n=texture(tN,vU).xyz*2.-1.,p1=dFdx(vP),p2=dFdy(vP); alb=texture(tA,vU).rgb; ro=m.g; ao=.30+.70*m.r; skin=0.;
+  vec2 a=dFdx(vU),b=dFdy(vU); vec3 k1=cross(p2,G),k2=cross(G,p1),x=k1*a.x+k2*b.x,y=k1*a.y+k2*b.y; float q=max(dot(x,x),dot(y,y)); if(q>1e-30){q=inversesqrt(q); N=normalize(G*max(n.z,.2)+(x*n.x+y*n.y)*q);}
+  if(vK<27.5){ met=m.b*.6; ro=mix(ro,max(ro,.60),smoothstep(.18,.34,ro)); ao*=ao; float du=fb3(vR*vec3(19.,13.,19.)+sd); alb*=.85+.3*vn(vR.xy*260.+vR.z*90.); alb=mix(alb,vec3(.040,.036,.030),smoothstep(.52,.78,du)*.22*smoothstep(.16,.34,ro)); ro=mix(ro,.92,smoothstep(.55,.8,du)*.25*smoothstep(.16,.34,ro)); }
+  else { float s=m.b,hol,g; skin=s; th=.10*s; vec3 o1=normalize(N*Q),ds=tri(tD,vR*7.,o1,hol); if(s>.5)o1=tilt(o1,ds,.18); else o1=tilt(o1,-tri(tC,vR*4.,o1,tb),.75); N=normalize(Q*o1); float da=dot(alb,vec3(.3,.55,.15));
+   vec3 c1=mix(alb,vec3(da)*vec3(1.04,1.02,.90),.25+.40*uInf)*.86*(1.+uTi),c2=alb*.46*(.86+.4*tb); float di=smoothstep(.50,.78,fb3(vR*vec3(6.,4.,6.)+sd)+.22*smoothstep(1.0,.55,vR.y)); c2=mix(c2,vec3(.050,.042,.030),di*.55);
+   g=abs(fb3(vR*30.+sd)-.5); float ve=smoothstep(.026,.004,g)*smoothstep(.46,.64,fb3(vR*7.+3.)+.12*uInf); c1=mix(c1,c1*vec3(.40,.32,.46),ve*(.18+.62*uInf)); if(vM>0.){ c1=mix(c1,c1*vec3(1.35,.55,.50),smoothstep(.04,.75,vM)*.7); }
+   alb=mix(c2,c1,s); ro=mix(max(ro,.80),clamp(ro-.06*hol,.34,.75),s); if(da<.02&&s<.5){ro=.58;cap_=1.2;} } }
+ else if(vK>25.5){ // blued steel, worn bright on the edges, and the dark wood of the grip
   vec3 t=texture(tA,vU).rgb; skin=0.; ao=mix(t.r,t.g,.5); ao=mix(ao*ao,ao,.45); float w=smoothstep(.35,.9,t.b*(.55+.9*vn(vR.xy*240.))); if(vR.y<.022&&vR.x<.03){ met=0.; ro=.5; alb=vec3(.085,.040,.020)*(.6+.8*vn(vec2(vR.x*60.,vR.y*700.))); } else { met=1.; ro=mix(.30,.42,w); alb=mix(vec3(.20,.215,.24),vec3(.52,.51,.49),w); } }
  else if(vK>19.5){ // people in their own clothes: 20 skin, 21 cloth, 22 hair, 23 eye, 24 shoe, 25 teeth
   vec3 m=texture(tM,vU).rgb; alb=texture(tA,vU).rgb; ro=m.g; skin=0.; float hol;
@@ -217,10 +225,12 @@ export class Guard extends Crawler{
  update(dt,time){const R=this.R,nb=R.m.b.length,K=R.clips,mk=()=>({q:Array.from({length:nb},()=>new T.Quaternion),r:new T.Vector3}),A=this.pose.a??=mk(),B=this.pose.b??=mk(),D=this.pose.c??=mk(),gt=this.L&&!this.self&&this.dead<0?this.gt??=new Biped(this,0):0;
   this.wk=sm(this.wk||0,Math.min(1,this.sp/.6),6,dt);if(gt)this.ph=gt.ph+.10;else this.ph+=this.sp*dt/(K.walk.speed*K.walk.f/K.walk.fps);this.t+=dt;this.sample(K.walk,this.sp>.05||this.wk>.05?this.ph:this.ph,A);this.sample(K.aim,.5+.5*Math.sin(this.t*.35)*.9,B);this.aim=sm(this.aim,this.want?1:.0,4.5,dt);this.kick*=Math.exp(-dt*13);this.flinch*=Math.exp(-dt*6);const fl=gt?.5*(this.fln=sm(this.fln||0,this.flinch,24,dt)):this.flinch;
   const up=new Set(['clavL','clavR','uarmL','uarmR','farmL','farmR','handL','handR','fingL','fingR']);let pt=0;if(this.look){const d=V2.copy(this.look).sub(this.pos);pt=Math.atan2(d.y-1.42,Math.hypot(d.x,d.z))}
-  if(this.mv&&!this.inf){const m=this.mv,g=this.pose.g??=mk(),ta=this.talk>0;m.play(ta?this.cl[1]:this.cl[0],ta?.45:1);m.step(dt);gehe(this.gang||'g2',gt?gt.ph:this.ph,g);for(let b=0;b<21;b++){const n=R.m.b[b].n,arm=up.has(n);A.q[b].copy(m.q[b]).slerp(g.q[b],this.wk*(ta&&arm&&n.endsWith('R')?.35:1));if(arm)A.q[b].slerp(B.q[b],this.aim)}A.r.copy(m.r).lerp(g.r,this.wk);A.r.x*=.4;A.r.z=0}
+  if(this.mv&&!this.inf){const m=this.mv,g=this.pose.g??=mk(),ta=this.talk>0;m.play(ta?this.cl[1]:this.cl[0],ta?.45:1);m.step(dt);this.gait(g,gt);for(let b=0;b<21;b++){const n=R.m.b[b].n,arm=up.has(n);A.q[b].copy(m.q[b]).slerp(g.q[b],this.wk*(ta&&arm&&n.endsWith('R')?.35:1));if(arm)A.q[b].slerp(B.q[b],this.aim)}A.r.copy(m.r).lerp(g.r,this.wk);A.r.x*=.4;A.r.z=0}
   else for(let b=0;b<nb-1;b++){const n=R.m.b[b].n;if(up.has(n)){if(this.free){A.q[b].slerp(Q.identity(),(1-this.wk)*.8);A.q[b].slerp(B.q[b],this.aim)}else A.q[b].slerp(B.q[b],.35+.65*this.aim)}else if(n!='spine'&&n!='chest'&&n!='neck'&&n!='head')A.q[b].slerp(B.q[b],1-this.wk);else A.q[b].slerp(B.q[b],.75)}A.r.lerp(B.r,1-this.wk);A.r.x*=.4;A.r.z=0;
+  if(gt&&!(this.mv&&!this.inf)&&this.wk>.01&&da('g5')){const g=this.gait(this.pose.g??=mk(),gt),w=this.wk;for(let b=0;b<21;b++){const n=R.m.b[b].n,arm=up.has(n);A.q[b].slerp(g.q[b],w*(arm&&!this.free?.65:1));if(this.aim>.01&&b&&(arm||b<5))A.q[b].slerp(B.q[b],this.aim*(arm?1:.6))}A.r.lerp(g.r,w);A.r.x*=1-w}
+  if(gt&&this.free&&!this.mv)A.r.y+=.022*(1-this.wk)*(1-this.aim); // stands on straight legs, the shooting stance is lower
   if(this.dead>=0){this.dead+=dt;const p=Math.min(this.dead*K.die.fps*1.25/(K.die.f-1),.999);this.sampleOnce(K.die,p,D);const k=Math.min(1,this.dead/.28);for(let b=0;b<nb-1;b++)A.q[b].slerp(D.q[b],k);A.r.lerp(D.r,k)}
-  if(gt)gt.body(dt,A);const al=this.dead<0;for(let b=0;b<nb-1;b++){const J=R.m.b[b],h=J.h,q=Q2.copy(A.q[b]);if(al){if(J.n=='chest')q.premultiply(Q.setFromEuler(E1.set(-pt*this.aim*.8+Math.sin(time*1.6+this.t)*.012-fl*.5-this.kick*.05,fl*.6,0)));if(J.n=='uarmR'||J.n=='uarmL')q.premultiply(Q.setFromEuler(E1.set(-this.kick*.16+(1-this.aim)*(this.free?0:.42)-(this.inf?(this.cw=(this.cw||0)+((this.D<3.4&&!this.rag?1:.25)-(this.cw||0))*.06)*(J.n=='uarmL'?1.25:.95)*Math.min(1,this.age/2.4):0),0,0)));if(J.n=='head')q.premultiply(Q.setFromEuler(E1.set(-pt*.3,0,Math.sin(time*.7+this.t)*.05)))}if(J.n=='fingR'||J.n=='fingL')q.multiply(Q.setFromEuler(E1.set(-.2,0,J.n=='fingR'?.75:-.75)));
+  if(gt)gt.body(dt,A);const al=this.dead<0;for(let b=0;b<nb-1;b++){const J=R.m.b[b],h=J.h,q=Q2.copy(A.q[b]);if(al){if(J.n=='chest')q.premultiply(Q.setFromEuler(E1.set(-pt*this.aim*.8+Math.sin(time*1.6+this.t)*.012-fl*.5-this.kick*.05,fl*.6,0)));if(J.n=='uarmR'||J.n=='uarmL')q.premultiply(Q.setFromEuler(E1.set(-this.kick*.16+(1-this.aim)*(this.free?0:.42)-(this.inf?(this.cw=(this.cw||0)+((this.D<3.4&&!this.rag?1:.25)-(this.cw||0))*.06)*(J.n=='uarmL'?1.25:.95)*(1-.45*this.wk)*Math.min(1,this.age/2.4):0),0,0)));if(this.ab&&(J.n=='uarmL'||J.n=='uarmR'))q.premultiply(Q.setFromEuler(E1.set(0,0,(J.n=='uarmL'?1:-1)*this.ab*(1-this.aim))));if(J.n=='head')q.premultiply(Q.setFromEuler(E1.set(-pt*.3,0,Math.sin(time*.7+this.t)*.05)))}if(J.n=='fingR'||J.n=='fingL')q.multiply(Q.setFromEuler(E1.set(-.2,0,J.n=='fingR'?.75:-.75)));
    const W=this.W[b];if(b==0){W.makeRotationFromQuaternion(q);W.setPosition(A.r)}else{const p=R.m.b[J.p].h;M1.makeRotationFromQuaternion(q).setPosition(h[0]-p[0],h[1]-p[1],h[2]-p[2]);W.multiplyMatrices(this.W[J.p],M1)}this.B[b].copy(W).multiply(this.BI[b])}
   if(gt){gt.legs(dt);this.skin()}if(this.arms){this.arms(this,dt);for(const s of'LR')for(const n of['uarm','farm','hand','fing']){const b=this.id[n+s];this.B[b].copy(this.W[b]).multiply(this.BI[b])}}
   // two-handed pistol grip: the captured body stays, both arms are solved onto the line to the target
@@ -238,5 +248,7 @@ export class Guard extends Crawler{
   const o=pos('fingR'),f=this.fwd.copy(o).sub(pos('handR')).normalize().lerp(g,k).normalize(),sd=new T.Vector3().crossVectors(f,new T.Vector3(0,1,0)).normalize(),uu=new T.Vector3().crossVectors(sd,f);o.addScaledVector(f,.012).addScaledVector(uu,.020).addScaledVector(sd,-.018);
   this.B[nb-1].makeBasis(f,uu,sd).setPosition(o);
   this.mesh.position.copy(this.pos);this.mesh.rotation.y=this.yaw;this.mesh.updateMatrixWorld(true);gt&&gt.trail(dt);this.muzzle.copy(o).addScaledVector(f,.19).addScaledVector(uu,.05).applyMatrix4(this.mesh.matrixWorld);this.fwd.transformDirection(this.mesh.matrixWorld)}
+ // everybody has a walk of his own, and running is another movement than walking fast
+ gait(g,gt){const n=this.n|0,w=this.inf?'z1':this.gang??=this.big?n%2?'g9':'g8':['g5','g6','g7'][n%3];const ph=gt?gt.ph:this.ph,r=gt&&!this.inf&&da('r1')?gt.rn*(this.big?.7:.9):0;gehe(w,ph,g);if(r>.01){const h=this.pose.h??={q:g.q.map(()=>new T.Quaternion),r:new T.Vector3};gehe('r1',ph,h);for(let b=0;b<21;b++)g.q[b].slerp(h.q[b],r);g.r.lerp(h.r,r)}return g}
  sampleOnce(c,p,out){const f=p*(c.f-1),i=f|0,j=Math.min(i+1,c.f-1),t=f-i,nb=this.R.m.b.length-1;for(let b=0;b<nb;b++){out.q[b].fromArray(c.q,(i*nb+b)*4);Q.fromArray(c.q,(j*nb+b)*4);out.q[b].slerp(Q,t)}out.r.fromArray(c.r,i*3).lerp(V1.fromArray(c.r,j*3),t)}
 }

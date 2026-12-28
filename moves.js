@@ -1,13 +1,14 @@
 // How the people move: pieces of real motion capture (CMU Graphics Lab, mocap.cs.cmu.edu), faded into one another.
 import * as T from './three.module.min.js';
 let D=null;const Q=new T.Quaternion,Q2=new T.Quaternion,V=new T.Vector3,NB=21;
-export async function loadMoves(){if(D)return D;const j=await(await fetch('mon/moves.json')).json(),b=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer;for(const k in j.c){const c=j.c[k];c.Q=new Int16Array(b,...c.q);c.R=new Int16Array(b,...c.r)}
+export async function loadMoves(){if(D)return D;const j=await(await fetch('mon/moves.json')).json(),b=Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer;for(const k in j.c){const c=j.c[k];c.Q=new Int16Array(b,...c.q);c.R=new Int16Array(b,...c.r);if(c.k===1){let m=0;for(let i=0;i<c.f;i++)m+=c.R[i*3+1]/c.f;for(let i=0;i<c.f;i++)c.R[i*3+1]=9250+(c.R[i*3+1]-m)*(k=='r1'?1:.4)}} // walks: hips at one mean height, most of the bob comes from the legs in move.js
  // the actors on the recordings gesture for the last row: calmer, for a camera one metre away
  for(const[k,a]of[['tRed',.55],['sRed',.38]]){const c=j.c[k];if(!c)continue;for(let b=1;b<NB;b++){const m=[0,0,0,0];for(let i=0;i<c.f;i++){const o=(i*NB+b)*4,s=c.Q[o]*c.Q[b*4]+c.Q[o+1]*c.Q[b*4+1]+c.Q[o+2]*c.Q[b*4+2]+c.Q[o+3]*c.Q[b*4+3]<0?-1:1;for(let x=0;x<4;x++)m[x]+=s*c.Q[o+x]}Q.set(...m).normalize();for(let i=0;i<c.f;i++){const o=(i*NB+b)*4;Q2.set(c.Q[o],c.Q[o+1],c.Q[o+2],c.Q[o+3]).normalize().slerp(Q,a);for(let x=0;x<4;x++)c.Q[o+x]=Math.round(32767*[Q2.x,Q2.y,Q2.z,Q2.w][x])}}}
  return D=j.c}
 const one=(c,f,q,r)=>{const i=Math.floor(f)%c.f,j=(i+1)%c.f,t=f-Math.floor(f),g=(o,n,v)=>v.set(c.Q[n],c.Q[n+1],c.Q[n+2],c.Q[n+3]).normalize();for(let b=0;b<NB;b++)g(0,(i*NB+b)*4,q[b]).slerp(g(0,(j*NB+b)*4,Q),t);const R=c.R;r.set(R[i*3]+(R[j*3]-R[i*3])*t,R[i*3+1]+(R[j*3+1]-R[i*3+1])*t,R[i*3+2]+(R[j*3+2]-R[i*3+2])*t).multiplyScalar(1e-4)};
 const mk=()=>({q:Array.from({length:NB},()=>new T.Quaternion),r:new T.Vector3}),A=mk(),B=mk();
 // one double step, ph 0..1, starts when the left heel comes down
+export const da=n=>D&&D[n];
 export const step=(n,ph,o)=>{one(D[n],(((ph%1)+1)%1)*D[n].f,o.q,o.r);return o};
 export class Mover{
  constructor(n,t=Math.random()*20){this.l=[];this.q=A.q.map(()=>new T.Quaternion);this.r=new T.Vector3;this.play(n,.01,t)}

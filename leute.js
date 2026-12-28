@@ -18,7 +18,7 @@ const ARMOR=two([['head',[0,1.605,.0],[.158,.170,.178],.72,12,0,(x,y,z)=>z>.10&&
  ['thighL',[.118,.745,.012],[.118,.165,.128],.45,12,'shinL'],['shinL',[.148,.490,.050],[.074,.080,.070],.6],['shinL',[.160,.290,-.018],[.084,.165,.102],.42,12,'footL'],['footL',[.182,.055,.020],[.078,.080,.165],.4]]);
 export function outfits(R){return R.kit??={1:[1,2].map(l=>shells(R,HOOD,l)),2:[1,2].map(l=>shells(R,ARMOR,l))}}
 // kit 1: researcher, 2: guard, 3: one of our own
-export function person(R,kit,scale=1){const c=new Guard(R,scale);c.kind='npc';c.free=1;c.u.uKit.value=kit;c.u.uVar.value.z=0;if(kit<3){const g=outfits(R)[kit];c.lod=i=>{c.mesh.geometry=g[i>1?1:0]};c.lod(0)}c.nogun=1;const up=c.update.bind(c);c.update=(dt,t)=>{up(dt,t);if(c.nogun)c.B[c.R.m.b.length-1].makeScale(0,0,0)};return c}
+export function person(R,kit,scale=1){const w=kit==2&&R.wache;if(w)R=w;const c=new Guard(R,scale);c.kind='npc';c.free=1;c.u.uKit.value=kit;c.u.uVar.value.z=0;if(w){c.ab=.09;c.br=1.45}else if(kit<3){const g=outfits(R)[kit];c.lod=i=>{c.mesh.geometry=g[i>1?1:0]};c.lod(0)}c.nogun=1;const up=c.update.bind(c);c.update=(dt,t)=>{if(w&&c.gt)c.gt.sw=.135;up(dt,t);if(c.nogun)c.B[c.R.m.b.length-1].makeScale(0,0,0)};return c}
 // ---------- poses: local rotations in degrees around the axes of the standing body. y: height of the hips
 export const POSE={
  stand:{y:.92,spine:[4,0,0],chest:[8,0,0],uarmL:[4,0,10],uarmR:[4,0,-10],farmL:[-14,0,0],farmR:[-14,0,0]},
@@ -26,6 +26,10 @@ export const POSE={
  sit:{y:.13,z:-.05,spine:[20,0,0],chest:[24,0,0],thighL:[-118,0,4],thighR:[-112,0,-6],shinL:[128,0,0],shinR:[120,0,0],footL:[-8,0,0],footR:[-8,0,0],uarmL:[-62,0,-16],uarmR:[-58,0,18],farmL:[-34,0,-22],farmR:[-40,0,24]},
  chair:{y:.53,z:0,spine:[-6,0,0],chest:[10,0,0],thighL:[-86,0,6],thighR:[-86,0,-6],shinL:[84,0,0],shinR:[80,0,0],uarmL:[-22,0,8],uarmR:[-22,0,-8],farmL:[-58,0,-6],farmR:[-58,0,6]},
  kneel:{y:.44,z:0,spine:[14,0,0],chest:[26,0,0],thighL:[-52,0,6],thighR:[-58,0,-6],shinL:[138,0,0],shinR:[142,0,0],footL:[44,0,0],footR:[44,0,0],uarmL:[-30,0,4],uarmR:[-30,0,-4],farmL:[-84,0,-22],farmR:[-84,0,22]},
+ // the patient of the scan stands and lies on his own measures
+ stehen:{y:.92,spine:[4,0,0],chest:[8,0,0],uarmL:[4,0,-2],uarmR:[4,0,2],farmL:[-14,0,0],farmR:[-14,0,0]},
+ lehnen:{y:.915,z:0,spine:[12,0,3],chest:[14,0,0],uarmL:[-10,0,4],uarmR:[8,0,0],farmL:[-20,0,0],farmR:[-12,0,0],thighL:[-6,0,0],shinL:[10,0,0]},
+ liegen:{y:1.053,r:[-90,0,0],uarmL:[17,0,-8],uarmR:[17,0,8],farmL:[4,0,0],farmR:[4,0,0]},
  lie:{y:.96,r:[-90,0,0],spine:[0,0,0],uarmL:[0,0,-6],uarmR:[0,0,6],farmL:[-6,0,0],farmR:[-6,0,0]},
  bars:{y:.90,spine:[8,0,0],chest:[4,0,0],thighL:[-8,0,2],shinL:[14,0,0],uarmL:[-70,0,4],uarmR:[-84,0,-4],farmL:[-42,0,-8],farmR:[-34,0,8]},
  float:{y:.92,spine:[10,0,0],chest:[12,0,0],thighL:[-26,0,5],thighR:[-14,0,-5],shinL:[42,0,0],shinR:[30,0,0],footL:[30,0,0],footR:[34,0,0],uarmL:[-8,0,9],uarmR:[4,0,-11],farmL:[-26,0,-14],farmR:[-18,0,10]},

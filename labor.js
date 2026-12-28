@@ -1,5 +1,5 @@
 // Level minus one. tools/labor.py built and lit it; this file joins it to the house and lets it live.
-import * as T from './three.module.min.js';import{person,Still,MUT}from'./leute.js';import{halle}from'./tanks.js';import{wrapA,turnTo,pace}from'./move.js';
+import{kranker,KRANK}from'./modelle.js';import * as T from './three.module.min.js';import{person,Still,MUT}from'./leute.js';import{halle}from'./tanks.js';import{wrapA,turnTo,pace}from'./move.js';
 const OFF=1000;
 // doors that were missing: two leaves each. n, middle, opening, height; copied from the baked leaves of the examination room
 const LEAF=[];for(let i=0;i<12;i++)LEAF.push({n:'abcdefghijkl'[i],x:116.885+5.97*(i%6),y:i<6?20.7:16.9,w:.8,h:2.3,back:i>5});LEAF.push({n:'EL',x:104.1,y:18.8,w:1,h:2.4,ay:1});
@@ -18,7 +18,7 @@ const LEN={e1:3.07,e2:3.23,e3:3.10,e4:4.72,e5:2.77,e6:3.08,e7:1.88,e9:4.08,e10:1
 const at=n=>SHOTS.find(q=>q[0]==n)[3];
 export function lab(c,o){const{quest,say,obj,items,snd,P,game,G,L,cam,ROOMG,PROBE,crawlers,guardRes,crawlRes,touch,view,roomAt,cutters,door,scn}=c,eye=()=>V(P.x,P.fy+P.eye,P.z),talk=(n,p,g=1)=>{snd.play(n,g,{wet:.7,pos:p});say('„'+SAY[n]+'“',LEN[n]*1e3+500||2600)},
  // who says it: the doctor in charge has all the words, his assistant only gets out a startled sound when he notices somebody
- sagt=(e,k,g)=>{if(e.n!=1)return talk(k,e.pos.toArray(),g);if(k[0]=='w'&&k!='w1'||k=='s4')return;talk('b1',e.pos.toArray(),g)},last={},pick=(k,...l)=>{const o=last[k]??=[],f=l.filter(n=>!o.includes(n)),n=f[Math.random()*f.length|0];o.push(n);if(o.length>l.length>>1)o.shift();return n};
+ sagt=(e,k,g)=>{/* one voice at a time */const n0=performance.now(),l=(LEN[e.n==1?'b1':k]||1.5)*1e3;if(n0<(O.vo||0))return;O.vo=n0+l+250;if(e.n!=1)return talk(k,e.pos.toArray(),g);if(k[0]=='w'&&k!='w1'||k=='s4')return;talk('b1',e.pos.toArray(),g)},last={},pick=(k,...l)=>{const o=last[k]??=[],f=l.filter(n=>!o.includes(n)),n=f[Math.random()*f.length|0];o.push(n);if(o.length>l.length>>1)o.shift();return n};
  const O={on:0,pw:0,al:0,cap:[],ag:[]},S=(d,f)=>{const g=O.gen;setTimeout(()=>{if(O.gen==g&&!game.dead)f()},d*1e3)};O.gen=0;
  // ---- things on tables: papers, a tape recorder, and what opens the last lock
  const pm=(()=>{const k=document.createElement('canvas');k.width=210;k.height=297;const g=k.getContext('2d');g.fillStyle='#cfc8b2';g.fillRect(0,0,210,297);g.fillStyle='#2c2b30';for(let i=0;i<19;i++)for(let x=18,j=0;x<185;j++){const w=6+(i*7+j*13)%22;if(x+w<192&&(i!=3||x<80))g.fillRect(x,26+i*13.4,w,2.2);x+=w+5}g.fillStyle='#6b4a2a30';g.beginPath();g.arc(150,215,34,0,7);g.arc(150,215,30,0,7,true);g.fill();const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;return t})(),flat=m=>{m.layers.set(1);m.wc=[m.position.x,m.position.y,m.position.z,.4,1];return m};
@@ -33,8 +33,8 @@ export function lab(c,o){const{quest,say,obj,items,snd,P,game,G,L,cam,ROOMG,PROB
  const mk=(e,x,y,yaw,z=0)=>{e.pos.set(x,z,-y);e.yaw=yaw;e.L=L;e.mesh.layers.set(1);e.u.uPMip.value=touch?7:8;e.mesh.visible=false;scn.add(e.mesh);e.amb=2.6;crawlers.push(e);return e};
  O.wake=()=>{if(O.made)return;O.made=1;O.halle=halle({O,G,ROOMG,PROBE,crawlRes,L,touch,view});
   const C=[['sit',-.9,4.9,0,.12,.55],['sit',.85,4.9,-1.4,.10,.8,.16],['wall',.9,4.2,.4,.55,1],['kneel',0,5.35,0,.3,.75],['sit',-1.7,3.7,.5,.2,.45],['chair',-1.2,4.6,.7,.08,.6],['bars',.45,3.02,0,1,1],['chair',-.4,4.3,Math.PI,.15,.5],['stand',-.3,5.2,.3,.25,.9],['kneel',1.0,4.9,2.6,.75,.85],['bars',-.75,3.04,0,1.1,1],['stand',-.2,3.7,0,.35,.45]];
-  C.forEach(([pose,dx,d,a,rest,m,z],i)=>{const e=mk(new Still(crawlRes,MUT[i].s,pose,rest),CM(i)+dx,CY(i,d),i<6?a:Math.PI-a,z||0);e.morph(m);e.mutate(MUT[i]);e.i=i;if(i==11){e.wall=1;e.w=0}O.cap.push(e)});
-  const e=O.pat=mk(new Still(crawlRes,.98,'lie',.12),107.7,24.45,0);e.morph(.12);
+  C.forEach(([pose,dx,d,a,rest,m,z],i)=>{const kr=crawlRes.patient&&KRANK[i],e=mk(kr?kranker(crawlRes.patient,MUT[i].s,kr.pose,rest):new Still(crawlRes,MUT[i].s,pose,rest),CM(i)+dx,CY(i,d),i<6?a:Math.PI-a,z||0);e.morph(m);e.mutate(kr||MUT[i]);e.i=i;if(i==11){e.wall=1;e.w=0}O.cap.push(e)});
+  const e=O.pat=mk(crawlRes.patient?kranker(crawlRes.patient,.98,'liegen',.12,null,.9,[107.7,2.15,-24.7]):new Still(crawlRes,.98,'lie',.12),107.7,24.45,0);e.morph(.12);
   const f=O.papa=mk(new Still(crawlRes,1.02,'float',.12),188.3,18.8,-Math.PI/2,1.62);f.fl=1;f.morph(.35);f.amb=20;
   const r=(k,s,x,y,yaw,n)=>{const e=mk(person(guardRes,k,s),x,y,yaw);e.n=n;e.big=k==2;e.arms=hands;O.ag.push(e);return e};r(1,1.0,106.98,24.75,Math.PI/2,0);r(1,.96,108.44,24.35,-Math.PI/2,1);r(2,1.13,110.6,24.9,-Math.PI/2,2);r(2,1.15,170,18.8,-Math.PI/2,3);r(2,1.12,149.6,18.8,Math.PI/2,4);
   // the syringe
