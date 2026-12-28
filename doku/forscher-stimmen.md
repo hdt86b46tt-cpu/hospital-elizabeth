@@ -63,35 +63,17 @@ Native German male, 40 years old, standard German accent. Very deep, rough, heav
 
 **Dr. Brandt**
 ```
-[nervous] Herr Doktor, beim letzten Mal hat er sich losgerissen.
+[nervous] Herr Doktor, letztes Mal hat er sich losgerissen.
 
-[sad, quietly] Er war Pfleger auf Station vier. Ich hab mit ihm gearbeitet.
+[sad] Er war mal Pfleger hier. Ich kannte ihn.
 
-[panicking, shouting] Puls hundertachtzig! Er kippt!
+[panicking] Er kippt! Wir müssen abbrechen!
 
-[panicking] Es wirkt falsch herum! Er verwandelt sich weiter!
+[shouting] Sedieren! Sofort!
 
-[screaming] Sedieren! Sofort sedieren!
+[shaken, whispering] Er hat mich angesehen.
 
-[shaken, whispering] Er hat mich angesehen. Haben Sie das gesehen? Er hat mich angesehen.
-
-[whispering, scared] Hast du das gehört?
-
-[nervous] Wird die Zwölf sein. Die schläft nie.
-
-[scared] Da war doch was.
-
-[hesitant] Ich sehe nach.
-
-[relieved] Nichts. Nur die Rohre.
-
-[screaming] Da ist jemand! Sicherheit!
-
-[panicking] Wie sind Sie hier reingekommen? Taser! Schnell!
-
-[breathing out] Weg. Vielleicht hab ich mich geirrt.
-
-[shouting, nervous] Ruhe da drin!
+[confused] Hä?
 ```
 
 **Wache**
