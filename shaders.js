@@ -356,14 +356,14 @@ void main(){ vec2 gU=vec2(vP.x+vP.z,vP.y); mat2 gR=mat2(.80,.60,-.60,.80); vec2 
 // uS: the part of the source picture that is in use. Resolution changes by drawing into a corner of fixed targets, never by making new ones
 export const FSV=`out vec2 u; uniform vec2 uS; void main(){u=(position.xy*.5+.5)*uS;gl_Position=vec4(position.xy,0.,1.);}`;
 export const DOWN=`precision highp float; in vec2 u; out vec4 o; uniform sampler2D t; uniform vec2 px; uniform float first;
-vec3 s(vec2 d){vec3 c=min(texture(t,u+d*px).rgb,vec3(60.));return first>.5?c/(1.+max(c.r,max(c.g,c.b))*.05):c;}
+vec3 s(vec2 d){vec3 c=min(max(texture(t,u+d*px).rgb,vec3(0.)),vec3(60.));if(!(c.r+c.g+c.b<200.))c=vec3(0.);return first>.5?c/(1.+max(c.r,max(c.g,c.b))*.05):c;}
 void main(){ o=vec4(s(vec2(0))*.25+(s(vec2(-1,-1))+s(vec2(1,-1))+s(vec2(-1,1))+s(vec2(1,1)))*.125+(s(vec2(-2,0))+s(vec2(2,0))+s(vec2(0,2))+s(vec2(0,-2)))*.0625,1.); }`;
 export const UP=`precision highp float; in vec2 u; out vec4 o; uniform sampler2D t,t2; uniform vec2 px; uniform float k;
 void main(){ vec3 c=texture(t,u).rgb*4.; c+=(texture(t,u+vec2(1,0)*px).rgb+texture(t,u-vec2(1,0)*px).rgb+texture(t,u+vec2(0,1)*px).rgb+texture(t,u-vec2(0,1)*px).rgb)*2.; c+=texture(t,u+px).rgb+texture(t,u-px).rgb+texture(t,u+vec2(1,-1)*px).rgb+texture(t,u+vec2(-1,1)*px).rgb; o=vec4(mix(texture(t2,u).rgb,c/16.,k),1.); }`;
 export const EXPO=`precision highp float; in vec2 u; out vec4 o; uniform sampler2D t,prev; uniform float dt,snap,hi;
-void main(){ float s=0.,w=0.,h=0.; for(int y=0;y<9;y++)for(int x=0;x<15;x++){vec2 p=(vec2(x,y)+.5)/vec2(15.,9.);vec2 q=(p-vec2(.5,.47))*vec2(1.2,1.4);p=.5+(p-.5)*.74;float g=exp(-dot(q,q)*3.2);float l=dot(texture(t,p).rgb,vec3(.3,.59,.11));s+=log2(clamp(l,.010,3.))*g;w+=g;l=min(l,30.);h+=l*l*l*g;}
+void main(){ float s=0.,w=0.,h=0.; for(int y=0;y<9;y++)for(int x=0;x<15;x++){vec2 p=(vec2(x,y)+.5)/vec2(15.,9.);vec2 q=(p-vec2(.5,.47))*vec2(1.2,1.4);p=.5+(p-.5)*.74;float g=exp(-dot(q,q)*3.2);float l=dot(max(texture(t,p).rgb,vec3(0.)),vec3(.3,.59,.11));if(!(l<1e5))l=.05;s+=log2(clamp(l,.010,3.))*g;w+=g;l=min(l,30.);h+=l*l*l*g;}
  // indoors the bright spot of the lamp must keep its texture: a highlight-weighted reading holds the exposure down
- float tg=s/w; if(hi>.5)tg=clamp(log2(max(h/w,1e-9))/3.-.42,tg,tg+3.4); float cur=texture(prev,vec2(.5)).r; float r=tg>cur?3.4+2.*min(tg-cur,2.):1.5; o=vec4(snap>.5?tg:mix(cur,tg,1.-exp(-dt*r)),0.,0.,1.); }`;
+ float tg=s/w; if(hi>.5)tg=clamp(log2(max(h/w,1e-9))/3.-.42,tg,tg+3.4); float cur=texture(prev,vec2(.5)).r;if(!(abs(cur)<30.))cur=tg; float r=tg>cur?3.4+2.*min(tg-cur,2.):1.5; o=vec4(snap>.5?tg:mix(cur,tg,1.-exp(-dt*r)),0.,0.,1.); }`;
 // Half resolution: shafts of sun in the haze (r) and the dark where things touch the ground (g). b keeps the distance for the blur.
 export const VOL=`precision highp float;precision highp sampler2DShadow;in vec2 u;out vec4 o;uniform highp sampler2D tD;uniform mat4 iP,cW;uniform vec2 px,pj;uniform vec3 cp;uniform float time;uniform sampler2D tC,te;uniform vec4 uHz;uniform vec3 uLgP,uFlP,uFlD;${SUNV}
 vec3 vp(vec2 q){vec2 n=vec2(textureSize(tD,0));q=(floor(q*n)+.5)/n;vec4 v=iP*vec4(q*2.-1.,textureLod(tD,q,0.).r*2.-1.,1.);return v.xyz/v.w;}
