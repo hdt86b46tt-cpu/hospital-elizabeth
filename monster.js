@@ -1,7 +1,11 @@
 import * as T from './three.module.min.js';import{step as gehe,da}from'./moves.js';
 import {MIST,SUN} from './shaders.js';
 import {Quad,Biped} from './move.js';
-import {WOUND} from './wunde.js';
+import {WOUND} from './wunde.js';import {TOUCH} from './lade.js';
+// one table of noise in place of four hashes per lookup, for the chips of phones and tablets
+const NOISE=(()=>{if(!TOUCH)return null;const d=new Uint8Array(65536);for(let i=0;i<65536;i++)d[i]=Math.random()*256;const t=new T.DataTexture(d,256,256,T.RedFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t})();
+// ART: 0 the wearer, 1 scanned people and nothing else (no holes: covered pixels are skipped by the chip), 2 everybody else
+export const art=n=>TOUCH?{ART:n,LQ:1}:{ART:n};
 // Crawler: real crawl mocap on a sculpted body, skinned on the GPU. Skin is lit with wrapped, per-channel falloff (light bleeding through flesh), thin parts transmit.
 const NB=24;
 const HEAD=`in vec4 aw; in vec4 aj; uniform mat4 uB[${NB}]; mat4 sk(){ return uB[int(aj.x+.5)]*aw.x+uB[int(aj.y+.5)]*aw.y+uB[int(aj.z+.5)]*aw.z+uB[int(aj.w+.5)]*aw.w; }`;
@@ -12,18 +16,40 @@ vec3 hang(vec3 p,float k,vec3 a,vec2 u,vec3 n){ if(k>27.5&&k<28.5){p.y=max(p.y,u
  if(a.y<1.04)for(int i=0;i<2;i++){ vec3 A=uTh[i*2].xyz,b=uTh[i*2+1].xyz-A; float t=clamp(dot(p-A,b)/dot(b,b),0.,1.12); vec3 c=A+b*t,d=p-c; float r=length(d),R=mix(uTh[i*2].w,uTh[i*2+1].w,t),m=max(.030-abs(r-R),0.)/.030; p=c+d/max(r,1e-4)*(max(r,R)+m*m*.0075); }
  p.y=max(p.y,uFlr+.006+.010*fract(a.x*37.)); return p; }
 `;
-const VS=HEAD+HANG+`in vec2 auv; in float ak; in vec3 ar; out vec3 vP; out vec3 vN; out vec2 vU; out vec4 vS; out vec3 vR; out vec3 vD; out float vT; out float vH; flat out float vK; out vec3 m0; out vec3 m1; out vec3 m2; uniform mat4 uFlM; uniform float uSelf; uniform vec4 uVar,uMu[7]; out float vM;
+const VS=HEAD+HANG+`in vec2 auv; in float ak; in vec3 ar; out vec3 vP; out vec3 vN; out vec2 vU; out vec4 vS; out vec3 vR; out vec3 vD; out float vT; out float vH; flat out float vK; out vec3 m0; out vec3 m1; out vec3 m2; uniform mat4 uFlM; uniform float uSelf,uBl; uniform vec4 uVar,uMu[7]; out float vM;
 void main(){ mat4 m=sk(); mat3 r=mat3(modelMatrix)*mat3(m); m0=cross(r[1],r[2]); m1=cross(r[2],r[0]); m2=cross(r[0],r[1]); float q=1./max(length(m0),1e-6); m0*=q; m1*=q; m2*=q; // cofactors: normals stay right on drawn-out limbs
  vec3 pq=position; if(ak<1.5)pq+=normal*(fract(uVar.w*7.31)-.5)*.007; if(uSelf>.5&&uSelf<1.5&&ak>4.5&&ak<5.5){ vec3 sg=vec3(sign(pq.x),1.,1.),A=vec3(0.2970,1.0900,-0.0300)*sg,B=vec3(0.3850,0.8750,0.0450)*sg,ab=B-A; float t=dot(pq-A,ab)/dot(ab,ab); vec3 c=A+ab*t,e=pq-c; float r=length(e); pq=c+e/max(r,1e-4)*(mix(.042,.031,clamp(t,0.,1.))+min(r,.12)*.16); vT=t; } else vT=0.; vec3 nm=normal; vM=0.; if(uMu[0].w>0.&&(ak<1.5||ak>14.5&&ak<15.5||ak>16.5))for(int i=0;i<7;i++){ vec3 d=(pq-uMu[i].xyz)/max(uMu[i].w,1e-4); float w=1.-smoothstep(0.,1.,length(d)); if(w<=0.)continue; pq+=(nm*.55+d*.75)*uMu[i].w*.62*w; nm=normalize(nm+d*2.4*w*(1.-w)*2.+vec3(1e-4,2e-4,0.)); vM=max(vM,w); } vec4 bp=m*vec4(pq,1.); bp.xyz=hang(bp.xyz,ak,ar,auv,normalize(mat3(m)*(position-HC))); vec4 w=modelMatrix*bp; vP=w.xyz; vN=mat3(m0,m1,m2)*nm; vU=auv; vK=ak; vR=position; vD=ar; vH=w.y-modelMatrix[3].y; vS=uFlM*modelMatrix*vec4(hang((m*vec4(position,1.)).xyz,ak,ar,auv,normalize(mat3(m)*(position-HC))),1.); vec4 e=viewMatrix*w; gl_Position=projectionMatrix*e;
  if(ak>14.5&&ak<19.5||ak>.5&&ak<1.5){ e.z+=ak<1.5?.006:ak>15.5&&ak<16.5?.003:.013; vec4 q2=projectionMatrix*e; if(e.z<-.05)gl_Position.z=q2.z/q2.w*gl_Position.w; }
- if(ak>15.5&&ak<16.5&&fract(sin(floor(auv.x)*12.99+uVar.w*3.7)*437.5)<uVar.y*.38-ar.y*.03)gl_Position=vec4(2.,2.,2.,1.); }`; // shadow lookup without the girth offset: the depth pass does not know it
+ if(ak>15.5&&ak<16.5&&fract(sin(floor(auv.x)*12.99+uVar.w*3.7)*437.5)<uVar.y*.38-ar.y*.03)gl_Position=vec4(2.,2.,2.,1.); if(ak>30.5&&uBl<.5)gl_Position=vec4(2.,2.,2.,1.); }`; // shadow lookup without the girth offset: the depth pass does not know it
 // kinds: 0 skin 1 ward trousers 2 teeth 3 eyes 4 gums 5 coat 6 trousers 7 gloves, boots 8 mask 9 pistol 10 hair. uVar: pallor, dirt, blood, seed. uWet: soaked cloth (the one on the tree)
 const FS=`precision highp float; precision highp samplerCube; precision highp sampler2DShadow;
+#if ART==0
+#define SELF uSelf
+#define EIGEN (vK>26.5)
+#elif ART==1
+#define SELF 0.
+#define EIGEN true
+#else
+#define SELF 0.
+#define EIGEN false
+#endif
+#ifdef LQ
+uniform sampler2D tNz;
+#define SHN 4
+#else
+#define SHN 6
+#endif
 in vec3 vP; in vec3 vN; in vec2 vU; in vec4 vS; in vec3 vR; in vec3 vD; in float vT; in float vH; flat in float vK; in vec3 m0; in vec3 m1; in vec3 m2; out vec4 o;
 uniform sampler2D tA,tN,tM,tD,tC; uniform samplerCube tProbe; uniform sampler2DShadow tShadow; uniform float uPMip,uAmb,uSelf,uWet,uKit,uHum; uniform vec4 uVar; in float vM; uniform vec3 uTi,uCo,uTr,uKl[3],uKc[3]; uniform vec3 uFlP,uFlD,uFlC,uBoP,uBoN,uBoC,uFog;uniform float uFk,uBite,uBl; uniform vec4 uWd[12];
 ${MIST}${SUN}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+
+#ifdef LQ
+float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(tNz,(i+f+.5)/256.,0.).r;}
+#else
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}
+#endif
+
 float n3(vec3 p){return vn(p.xy+p.z*.73)*.5+vn(p.zy*1.07+p.x*.61+7.3)*.5;}
 float fb3(vec3 p){return n3(p)*.5+n3(p*2.17+3.1)*.3+n3(p*5.3+9.7)*.2;}
 float met_=0.,cap_=24.,cov=1.;
@@ -40,13 +66,13 @@ vec3 lit(vec3 N,vec3 G,vec3 V,vec3 L,vec3 alb,float ro,float th,float skin,float
  float a=max(ro*ro,.0025),k=a*.5; float gg=.25/((nv*(1.-k)+k)*(max(nl,0.)*(1.-k)+k)); float sp=(D(nh,a)*mix(1.,.70,skin)+D(nh,max(a*.30,.0025))*.30*skin)*gg*F*max(nl,0.);
  vec3 tr=vec3(.55,.095,.040)*th*pow(max(dot(V,-normalize(L+N*.35)),0.),3.)*.8*skin; return alb/3.14159*df*s3+alb*tr*(.25+.35*sh)+min(sp,cap_)*sh; }
 uniform float uInf;
-void main(){ vec3 G=normalize(vN+vec3(0.,1e-6,0.)); if(!gl_FrontFacing)G=-G; vec3 V=normalize(cameraPosition-vP),N=G,alb; mat3 Q=mat3(m0,m1,m2); vec3 on=normalize(G*Q+vec3(0.,1e-6,0.)); float met=0.; float ro=.5,th=0.,ao=1.,skin=1.,em=0.,tb=0.; if(uSelf>1.5){if(!gl_FrontFacing)discard;}else if(uSelf>.5&&(vK>7.5&&vK<8.5||vK>5.5&&vK<6.5||vK<5.5&&(abs(vR.x)<.25||vT>1.04)||vK>6.5&&vK<7.5&&(vR.y<.3||abs(vR.x)<.25)))discard;
+void main(){ vec3 G=normalize(vN+vec3(0.,1e-6,0.)); if(!gl_FrontFacing)G=-G; vec3 V=normalize(cameraPosition-vP),N=G,alb; mat3 Q=mat3(m0,m1,m2); vec3 on=normalize(G*Q+vec3(0.,1e-6,0.)); float met=0.; float ro=.5,th=0.,ao=1.,skin=1.,em=0.,tb=0.; if(SELF>1.5){if(!gl_FrontFacing)discard;}else if(SELF>.5&&(vK>7.5&&vK<8.5||vK>5.5&&vK<6.5||vK<5.5&&(abs(vR.x)<.25||vT>1.04)||vK>6.5&&vK<7.5&&(vR.y<.3||abs(vR.x)<.25)))discard;
  float sd=uVar.w;
- if(vK>26.5){ // figures with an atlas of their own: 27 guard in armour, 28 patient. tM: hollow, roughness, metal (28: skin)
+ if(EIGEN){ // figures with an atlas of their own: 27 guard in armour, 28 patient. tM: hollow, roughness, metal (28: skin)
   vec3 m=texture(tM,vU).rgb,n=texture(tN,vU).xyz*2.-1.,p1=dFdx(vP),p2=dFdy(vP); alb=texture(tA,vU).rgb; ro=m.g; ao=.30+.70*m.r; skin=0.;
   vec2 a=dFdx(vU),b=dFdy(vU); vec3 k1=cross(p2,G),k2=cross(G,p1),x=k1*a.x+k2*b.x,y=k1*a.y+k2*b.y; float q=max(dot(x,x),dot(y,y)); if(q>1e-30){q=inversesqrt(q); N=normalize(G*max(n.z,.2)+(x*n.x+y*n.y)*q);}
   if(vK>28.5){ // people scanned from photographs: 29 the whole man (tM.r: skin), 30 inside of the mouth, 31 lids
-   if(vK>30.5&&uBl<.5)discard;
+   
    if(vK>29.5&&vK<30.5){ N=G; float d=abs(vU.y-.5)*2.; alb=mix(vec3(.030,.006,.006),vec3(.16,.045,.042),smoothstep(.5,1.,d)); ao=.12+.5*smoothstep(.45,1.,d); ro=.45; if(vU.y>.62&&vU.y<.98){float t=vn(vec2(vU.x*9.,1.));alb=mix(alb,vec3(.15,.05,.048),.5);} }
    else { float s=vK>30.5?1.:smoothstep(.25,.75,m.r),hol; ao=1.; vec3 o1=normalize(N*Q),ds=tri(tD,vR*9.,o1,hol); skin=s; th=.10*s; cap_=s>.5?24.:.03;
     if(s<.5&&vR.y>.93&&vR.y<1.50&&uCo.r+uCo.g+uCo.b>0.) alb=uCo*(.45+6.*dot(alb,vec3(.3,.5,.2)));
@@ -128,11 +154,11 @@ void main(){ vec3 G=normalize(vN+vec3(0.,1e-6,0.)); if(!gl_FrontFacing)G=-G; vec
   vec3 q0=on,v0=normalize(V*Q); float fr=q0.z; vec3 rf=refract(-v0,q0,.745); float t=(.80-q0.z)/min(rf.z,-.15); vec2 ip=q0.xy+rf.xy*max(t,0.); float ra=length(ip),ir=smoothstep(.60,.55,ra)*step(.72,fr),an=atan(ip.y,ip.x+1e-4);
   float ve=1.-abs(vn(vec2(an*9.,length(q0.xy)*5.)+sd)*2.-1.); alb=mix(vec3(.105,.058,.044),vec3(.090,.016,.012),.35+.65*pow(ve,4.))*(.85+.3*vn(q0.xy*9.)); vec3 I0=mix(vec3(.115,.125,.105),vec3(.205,.215,.185),vn(vec2(an*22.,ra*4.)))*smoothstep(.16,.24,ra); I0*=1.-.7*smoothstep(.44,.56,ra); I0*=vec3(.16,.13,.12); alb=mix(alb,I0,ir);
   alb*=mix(.30,1.,smoothstep(.62,.05,q0.y))*mix(.5,1.,smoothstep(-.80,-.35,q0.y)); ro=.10; cap_=.10; em=pow(max(dot(normalize(uFlP-vP),V),0.),300.)*smoothstep(.34,.14,ra)*.6; skin=.35; ao=.75; N=normalize(G+(vec3(vn(vR.xy*2100.),vn(vR.yz*2100.),.5)-.5)*.05); }
- if(uKit>.5&&vK>4.5&&vK<7.5){float g=.92+.16*tb+.22*vn(vR.xy*240.),w=fb3(vR*vec3(6.,4.,6.)+sd);if(uKit<1.5){alb=vK<6.5?mix(vec3(.225,.235,.215),vec3(.135,.135,.110),w)*g:(vR.y<.3?vec3(.27,.28,.26):vec3(.045,.12,.15))*g;ro=vK<6.5?.52:.38;}else if(uKit<2.5){alb=vec3(.020,.021,.024)*g;ro=.72;}else{vec3 q=(vK<5.5?(uCo.b>0.?uCo:vec3(.042,.047,.038)):vK<6.5?(uTr.b>0.?uTr:vec3(.055,.052,.042)):vec3(.024))*g;alb=mix(q,alb,smoothstep(.10,.03,alb.g)*.7);ro=.8;}skin=0.;}
- if(uKit>.5&&uKit<2.5&&vK>7.5&&vK<9.5){alb=vK>8.5?mix(vec3(.45,.28,.02),vec3(.02),smoothstep(.015,.022,vR.y)):vec3(dot(texture(tA,vU).rgb,vec3(.3,.6,.1)))*.55;met=0.;ro=max(ro,.3);}
- if(uHum>0.&&vK<.5){float u=dot(alb,vec3(.35,.5,.15));alb=mix(alb,vec3(.36,.225,.165)*(.45+u*2.6),uHum*.85);}
- if(vK<.5){alb*=1.+uTi;if(vM>0.){float ve=pow(1.-abs(n3(vR*46.+sd)*2.-1.),5.),w=smoothstep(.04,.75,vM);alb=mix(alb,alb*vec3(1.35,.52,.46)+vec3(.012,.001,.002),w*.75);alb=mix(alb,vec3(.040,.006,.020),ve*w*.75);ro=mix(ro,.24,w*.7);th=mix(th,.5,w*.6);}}
- if(uSelf>1.5){ // the wearer (koerper.js): field trousers, laced boots, jacket. tN: slope and shade of the modelled cloth above, thread / worn or hollow / rubber below. uVar.xy: how far the knees are bent
+ if(ART!=1&&uKit>.5&&vK>4.5&&vK<7.5){float g=.92+.16*tb+.22*vn(vR.xy*240.),w=fb3(vR*vec3(6.,4.,6.)+sd);if(uKit<1.5){alb=vK<6.5?mix(vec3(.225,.235,.215),vec3(.135,.135,.110),w)*g:(vR.y<.3?vec3(.27,.28,.26):vec3(.045,.12,.15))*g;ro=vK<6.5?.52:.38;}else if(uKit<2.5){alb=vec3(.020,.021,.024)*g;ro=.72;}else{vec3 q=(vK<5.5?(uCo.b>0.?uCo:vec3(.042,.047,.038)):vK<6.5?(uTr.b>0.?uTr:vec3(.055,.052,.042)):vec3(.024))*g;alb=mix(q,alb,smoothstep(.10,.03,alb.g)*.7);ro=.8;}skin=0.;}
+ if(ART!=1&&uKit>.5&&uKit<2.5&&vK>7.5&&vK<9.5){alb=vK>8.5?mix(vec3(.45,.28,.02),vec3(.02),smoothstep(.015,.022,vR.y)):vec3(dot(texture(tA,vU).rgb,vec3(.3,.6,.1)))*.55;met=0.;ro=max(ro,.3);}
+ if(ART!=1&&uHum>0.&&vK<.5){float u=dot(alb,vec3(.35,.5,.15));alb=mix(alb,vec3(.36,.225,.165)*(.45+u*2.6),uHum*.85);}
+ if(ART!=1&&vK<.5){alb*=1.+uTi;if(vM>0.){float ve=pow(1.-abs(n3(vR*46.+sd)*2.-1.),5.),w=smoothstep(.04,.75,vM);alb=mix(alb,alb*vec3(1.35,.52,.46)+vec3(.012,.001,.002),w*.75);alb=mix(alb,vec3(.040,.006,.020),ve*w*.75);ro=mix(ro,.24,w*.7);th=mix(th,.5,w*.6);}}
+ if(SELF>1.5){ // the wearer (koerper.js): field trousers, laced boots, jacket. tN: slope and shade of the modelled cloth above, thread / worn or hollow / rubber below. uVar.xy: how far the knees are bent
   vec3 q=vR; float sx=sign(q.x),fl=smoothstep(.25,1.5,sx>0.?uVar.x:uVar.y),kn=smoothstep(.19,.02,abs(q.y-.50)),an=atan(q.x-sx*.145,q.z+.015); bool tr=vK>5.5&&vK<6.5,bt=vK>6.5; const vec2 e=vec2(.004,0.);
   vec3 a0=texture(tN,vec2(vU.x,vU.y*.6666667+.3333333)).xyz,mk=texture(tN,vec2(vU.x*.5,vU.y*.3333333)).xyz; vec2 sl=(a0.xy-.50196)*3.; ao=a0.z*a0.z*(3.-2.*a0.z); ao=.12+.88*ao; float st=smoothstep(.25,.7,mk.r)*(1.-smoothstep(.4,.6,mk.b)),wn=smoothstep(.56,.80,mk.g),hw=smoothstep(.46,.26,mk.g);
   {vec3 p1=dFdx(vP),p2=dFdy(vP);vec2 a=dFdx(vU),b=dFdy(vU);vec3 k1=cross(p2,G),k2=cross(G,p1),t=k1*a.x+k2*b.x,u=k1*a.y+k2*b.y;float m=max(dot(t,t),dot(u,u));if(m>1e-30){m=inversesqrt(m);N=normalize(G+(t*sl.x+u*sl.y)*m);}} vec3 on2=normalize(N*Q+vec3(0.,1e-6,0.));
@@ -150,15 +176,15 @@ void main(){ vec3 G=normalize(vN+vec3(0.,1e-6,0.)); if(!gl_FrontFacing)G=-G; vec
    alb=mix(alb,vec3(.018,.0175,.017)*(.8+.5*d2),ru); ro=mix(ro,.86,ru); alb=mix(alb,vec3(.062,.056,.044)*(.6+.8*vn(q.xy*900.)),st); ro=mix(ro,.9,st);
    float mu=smoothstep(.13,.02,q.y+.06*(d2-.5)-hw*.05)*(.45+.55*d1); alb=mix(alb,vec3(.075,.060,.042)*(.7+.5*d2),mu*.85); ro=mix(ro,.92,mu); }
   skin=0.; if(abs(uBite)>0.)bitten(q,clamp(abs(uBite),1.,3.),sign(uBite),alb,ro,N,G);}
- else if(uSelf>.5&&vK<7.5){float wv=.8+.5*tb+.15*vn(vR.xy*300.);alb=vK<5.5?mix(vec3(.030,.034,.040),vec3(.05,.047,.040),vn(vR.xy*vec2(22.,14.)))*wv:vec3(.022)*(.7+.6*vn(vR.xy*300.));ro=vK<5.5?.95:.86;N=normalize(mix(N,G,.6));skin=0.;} met_=met; float cd=length(cameraPosition-vP),far=smoothstep(5.,26.,cd); {vec3 a=dFdx(N),b=dFdy(N);ro=clamp(sqrt(sqrt(ro*ro*ro*ro+min((dot(a,a)+dot(b,b))*.35,.30))),.07,1.);} vec3 c=vec3(0.); if(met>0.) alb*=1.-met*.8;
+ else if(SELF>.5&&vK<7.5){float wv=.8+.5*tb+.15*vn(vR.xy*300.);alb=vK<5.5?mix(vec3(.030,.034,.040),vec3(.05,.047,.040),vn(vR.xy*vec2(22.,14.)))*wv:vec3(.022)*(.7+.6*vn(vR.xy*300.));ro=vK<5.5?.95:.86;N=normalize(mix(N,G,.6));skin=0.;} met_=met; float cd=length(cameraPosition-vP),far=smoothstep(5.,26.,cd); {vec3 a=dFdx(N),b=dFdy(N);ro=clamp(sqrt(sqrt(ro*ro*ro*ro+min((dot(a,a)+dot(b,b))*.35,.30))),.07,1.);} vec3 c=vec3(0.); if(met>0.) alb*=1.-met*.8;
  float nv=max(dot(N,V),0.),go=mix(1.,.30+.70*smoothstep(-.05,.60,vH),clamp(.5-.5*N.y,0.,1.)); // the floor takes the light from below
  vec3 E=textureLod(tProbe,N,uPMip-1.4).rgb*uAmb; c+=(1.-.45*far)*alb*mix(E,textureLod(tProbe,G,uPMip-.8).rgb*uAmb,.4*skin)*mix(vec3(ao),vec3(pow(ao,.7),ao,ao),skin)*go; float ho=clamp(1.+1.4*dot(reflect(-V,N),G),0.,1.); c+=textureLod(tProbe,reflect(-V,N),sqrt(ro)*(uPMip-1.)).rgb*uAmb*(.028+.5*(1.-ro)*pow(1.-nv,5.))*(1.-.85*far)*ao*ao*go*ho;
  {float k=dot(G,uSunD);if(uSunC.r>.001&&vP.z>.2&&k>-.45){float s=sunS(vP+G*.03)*smoothstep(-.02,.12,k+.35*skin);c+=uSunC*2.5*lit(N,G,V,uSunD,alb,max(ro,.16),th,skin,s)*mix(ao,1.,.4);}}
  if(uFlC.r>0.){ vec3 L=uFlP-vP; float d=length(L); L/=d; float an=acos(clamp(dot(-L,uFlD),-1.,1.)); float I=(exp(-an*an/.0072)+exp(-an*an/.075)*.20+smoothstep(.62,.50,an)*.030+smoothstep(1.25,.45,an)*.022);
-  float s=0.; float ra=6.2831*h21(gl_FragCoord.xy); mat2 R=mat2(cos(ra),sin(ra),-sin(ra),cos(ra)); vec3 q=vS.xyz/vS.w; q.z-=.0011; for(int i=0;i<6;i++){float t=float(i)*2.4;s+=texture(tShadow,vec3(q.xy+R*vec2(cos(t),sin(t))*sqrt((float(i)+.5)/6.)*.0022,q.z));} s/=6.; if(uSelf>1.5)s=mix(1.,s,.6);else if(uSelf>.5){s=1.;I=.006;}
+  float s=0.; float ra=6.2831*h21(gl_FragCoord.xy); mat2 R=mat2(cos(ra),sin(ra),-sin(ra),cos(ra)); vec3 q=vS.xyz/vS.w; q.z-=.0011; for(int i=0;i<SHN;i++){float t=float(i)*2.4;s+=texture(tShadow,vec3(q.xy+R*vec2(cos(t),sin(t))*sqrt((float(i)+.5)/float(SHN))*.0022,q.z));} s/=float(SHN); if(SELF>1.5)s=mix(1.,s,.6);else if(SELF>.5){s=1.;I=.006;}
   float nr=smoothstep(1.5,9.,d); vec3 fl=uFlC*I/(d*d+mix(.55,.12,nr))*mix(.28,.95,nr)*lit(N,G,V,L,alb,ro,th,skin,s)*mix(ao,1.,.30); c+=fl;
-  if(vK>2.5&&vK<3.5) c+=vec3(1.,.93,.72)*em*uFlC*I/(d*d+.4)*smoothstep(2.5,8.,d)*.6;
-  vec3 Lb=uBoP-vP; float db=dot(Lb,Lb); Lb/=sqrt(db+1e-5); c+=uBoC*(uSelf>1.5?2.4:1.)*alb/3.14159*(.3+.7*max(dot(N,Lb),0.))*max(dot(uBoN,-Lb)*.8+.2,0.)/(db+.45)*ao*go; }
+  if(ART!=1&&vK>2.5&&vK<3.5) c+=vec3(1.,.93,.72)*em*uFlC*I/(d*d+.4)*smoothstep(2.5,8.,d)*.6;
+  vec3 Lb=uBoP-vP; float db=dot(Lb,Lb); Lb/=sqrt(db+1e-5); c+=uBoC*(SELF>1.5?2.4:1.)*alb/3.14159*(.3+.7*max(dot(N,Lb),0.))*max(dot(uBoN,-Lb)*.8+.2,0.)/(db+.45)*ao*go; }
  for(int i=0;i<3;i++)if(uKc[i].r+uKc[i].b>0.){vec3 L=uKl[i]-vP;float d=length(L);L/=d;c+=uKc[i]*lit(N,G,V,L,alb,max(ro,.2),th,skin,1.)*mix(ao,1.,.3)/(d*d+.15);}
  c=min(c,vec3(200.)); vec3 mp_=vP;{float cz=cameraPosition.z;if(vP.z<0.&&cz>.05)mp_=mix(cameraPosition,vP,cz/(cz-vP.z));} o=vec4(vP.z<0.&&cameraPosition.z<=.05?c:mix(c,mist(c,mp_),.62),cov); /* a body stays a dark shape in the haze */ }`;
 const DV=HEAD+HANG+`in float ak;in vec3 ar;in vec2 auv;out vec3 q;void main(){q=vec3(ak);mat4 m=sk();vec3 p=hang((m*vec4(position,1.)).xyz,ak,ar,auv,normalize(mat3(m)*(position-HC)));gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);if(ak>30.5||ak>9.5&&ak<10.5||ak>15.5&&ak<16.5&&ar.y>1.5)gl_Position=vec4(2.,2.,2.,1.);}`,DF=`precision highp float;out vec4 o;void main(){o=vec4(1.);}`;
@@ -180,15 +206,18 @@ const LO=['i','i1','i2'].map(q=>{const o=new T.BufferGeometry;for(const n in g.a
 // his gun is the revolver the player will carry later: same metal, hung on the gun bone of the guards (barrel along x)
 const revGeo=R=>{if(R.pis)return R.pis;const p=[],n=[],u=[],I=[];let o=0;for(const[k,y,z]of[['rev',0,0],['cyl',-.003,0],['ham',.008,.0165],['rtr',0,0]]){const g=R.rv.P[k].m.geometry,a=g.attributes,N=a.position.count;for(let i=0;i<N;i++){const X=a.position.getX(i),Y=a.position.getY(i)+y,Z=a.position.getZ(i)+z;p.push(.035-Z*.92,Y*.92+.066,X*.92);n.push(-a.normal.getZ(i),a.normal.getY(i),a.normal.getX(i));u.push(a.auv.getX(i),a.auv.getY(i))}const ix=g.index;for(let i=0;i<ix.count;i++)I.push(ix.getX(i)+o);o+=N}
  const g=R.pis=new T.BufferGeometry,at=(k,a,s)=>g.setAttribute(k,new T.BufferAttribute(a,s));at('position',new Float32Array(p),3);g.setAttribute('ar',g.attributes.position);at('normal',new Float32Array(n),3);at('auv',new Float32Array(u),2);const w=new Float32Array(o*4),j=new Uint8Array(o*4);for(let i=0;i<o;i++)w[i*4]=1;at('aw',w,4);at('aj',j,4);at('ak',new Uint8Array(o).fill(26),1);g.setIndex(new T.BufferAttribute(new Uint32Array(I),1));return g};
-export function pistol(e,own){const R=e.R.guard,nb=e.R.m.b.length-1,B=e.B.map(()=>own||e.B[nb]),o0=e.mesh.material,m=new T.Mesh(revGeo(R),new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:o0.vertexShader,fragmentShader:o0.fragmentShader,uniforms:{...e.u,uB:{value:B},tA:{value:R.rv.P.rev.u.tG.value}},side:T.DoubleSide}));m.frustumCulled=false;m.layers.set(1);if(!own){e.mesh.add(m);(e.kids??=[]).push(m)}return m}
+export function pistol(e,own){const R=e.R.guard,nb=e.R.m.b.length-1,B=e.B.map(()=>own||e.B[nb]),o0=e.mesh.material,m=new T.Mesh(revGeo(R),new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:o0.vertexShader,fragmentShader:o0.fragmentShader,defines:art(2),uniforms:{...e.u,uB:{value:B},tA:{value:R.rv.P.rev.u.tG.value}},side:T.DoubleSide}));m.frustumCulled=false;m.layers.set(1);if(!own){e.mesh.add(m);(e.kids??=[]).push(m)}return m}
 // modelled legs of the player, on the bones of the guard
 const Q=new T.Quaternion,Q2=new T.Quaternion,V1=new T.Vector3,V2=new T.Vector3,M1=new T.Matrix4,E1=new T.Euler,sm=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-r*dt));
 export class Crawler{
  constructor(R,scale=1){this.R=R;const nb=R.m.b.length;this.B=Array.from({length:NB},()=>new T.Matrix4);this.W=Array.from({length:nb},()=>new T.Matrix4);this.id=Object.fromEntries(R.m.b.map((b,i)=>[b.n,i]));const G=R.G;
-  this.u={uB:{value:this.B},tA:{value:R.tex.a},tN:{value:R.tex.n},tM:{value:R.tex.r},tProbe:{value:null},uPMip:{value:7},uAmb:{value:1},uSelf:{value:0},uBite:{value:0},uMth:{value:0},uWd:{value:Array.from({length:12},()=>new T.Vector4)},uWet:{value:0},uKit:{value:0},uHum:{value:0},uTi:{value:new T.Vector3},uInf:{value:0},uBl:{value:0},uCo:{value:new T.Vector3},uTr:{value:new T.Vector3},uMu:{value:Array.from({length:7},()=>new T.Vector4(0,0,0,0))},uVar:{value:vary()},uGd:{value:new T.Vector4},uHd:{value:new T.Vector4},uTh:{value:[0,1,2,3].map(()=>new T.Vector4(0,-9,0,.07))},uFlr:{value:-9},tD:{value:R.tex.d},tC:{value:R.tex.c}};for(const k of['tSun','tSunB','uSunN','uSunM','uSunC','uSunD','uFog','uFk','uFlM','uFlP','uFlD','uFlC','uBoP','uBoN','uBoC','tShadow','uKl','uKc'])this.u[k]=G[k];
-  this.mesh=new T.Mesh(R.g,new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:VS,fragmentShader:FS,uniforms:this.u,side:T.DoubleSide,alphaToCoverage:true}));this.depth=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:DV,fragmentShader:DF,uniforms:{uB:{value:this.B},uGd:this.u.uGd,uHd:this.u.uHd,uTh:this.u.uTh,uFlr:this.u.uFlr},side:T.DoubleSide,colorWrite:false});this.mesh.frustumCulled=false;this.mesh.scale.setScalar(scale);
+  this.u={uB:{value:this.B},tA:{value:R.tex.a},tN:{value:R.tex.n},tM:{value:R.tex.r},tProbe:{value:null},uPMip:{value:7},uAmb:{value:1},uSelf:{value:0},uBite:{value:0},uMth:{value:0},uWd:{value:Array.from({length:12},()=>new T.Vector4)},uWet:{value:0},uKit:{value:0},uHum:{value:0},uTi:{value:new T.Vector3},uInf:{value:0},uBl:{value:0},uCo:{value:new T.Vector3},uTr:{value:new T.Vector3},uMu:{value:Array.from({length:7},()=>new T.Vector4(0,0,0,0))},uVar:{value:vary()},uGd:{value:new T.Vector4},uHd:{value:new T.Vector4},uTh:{value:[0,1,2,3].map(()=>new T.Vector4(0,-9,0,.07))},uFlr:{value:-9},tD:{value:R.tex.d},tC:{value:R.tex.c},tNz:{value:NOISE}};const own=R.man||R.eigen;for(const k of['tSun','tSunB','uSunN','uSunM','uSunC','uSunD','uFog','uFk','uFlM','uFlP','uFlD','uFlC','uBoP','uBoN','uBoC','tShadow','uKl','uKc'])this.u[k]=G[k];
+  this.mesh=new T.Mesh(R.g,new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:VS,fragmentShader:FS,defines:art(own?1:2),uniforms:this.u,side:T.DoubleSide,alphaToCoverage:!own}));this.depth=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:DV,fragmentShader:DF,uniforms:{uB:{value:this.B},uGd:this.u.uGd,uHd:this.u.uHd,uTh:this.u.uTh,uFlr:this.u.uFlr},side:T.DoubleSide,colorWrite:false});this.mesh.frustumCulled=false;this.mesh.scale.setScalar(scale);
   this.S=R.m.b.map(()=>null);this.BI=R.m.b.map(b=>new T.Matrix4().makeTranslation(-b.h[0],-b.h[1],-b.h[2]));this.bk=0;this.bt=new T.Vector3;this.near=0;this.t=Math.random()*9;this.w={crawl:1,rush:0};this.ph=Math.random();this.hy=0;this.hpt=0;this.jaw=.12;this.jt=.12;this.tw=0;this.yaw=0;this.pos=new T.Vector3;this.sp=0;this.look=null;this.pose={}}
- lod(i){const R=this.R;this.mesh.geometry=!i&&R.gm&&this.D>2.7&&!this.bp?R.gm:R.gs[Math.min(i,R.gs.length-1)]}
+ // on phones and tablets the finest mesh is for the bite alone, and a body on the ground needs none of it
+ lod(i){const R=this.R;if(R.half){if(this.rag&&!i)i=1;if(!i&&R.gm&&!this.bp){this.mesh.geometry=R.gm;return}}this.mesh.geometry=!i&&R.gm&&this.D>2.7&&!this.bp?R.gm:R.gs[Math.min(i,R.gs.length-1)]}
+ // the shadow is drawn from the middle mesh
+ flach(){const R=this.R,m=this.mesh,g=m.geometry;if(!R.half||g!==R.gs[0]&&g!==R.gm)return null;m.geometry=R.gs[1];return g}
  sample(c,ph,out){const f=((ph%1)+1)%1*c.f,i=f|0,j=(i+1)%c.f,t=f-i,nb=this.R.m.b.length-1;for(let b=0;b<nb;b++){const o=out.q[b];o.fromArray(c.q,(i*nb+b)*4);Q.fromArray(c.q,(j*nb+b)*4);o.slerp(Q,t)}out.r.fromArray(c.r,i*3).lerp(V1.fromArray(c.r,j*3),t);return out}
  // the contacts with the floor lead, the captured motion rides on top of them (move.js)
  update(dt,time){const g=this.gt??=new Quad(this);this.head(dt,time);g.update(dt,time);this.skin();this.mesh.position.copy(this.pos);this.mesh.rotation.set(0,this.yaw,0);this.mesh.updateMatrixWorld(true);this.sway(dt);g.trail(dt)}

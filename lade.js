@@ -5,7 +5,7 @@ const W={dl:.46,bau:.14,sh:.22,pr:.08,wer:.06,erst:.04},F={dl:0,bau:0,sh:0,pr:0,
 // How sparing to be with memory. 0: computer and tablet, 1: phone, 2: a phone on which even that was too much.
 // A page that the system kills sends no pagehide, so the mark is still there on the next start: then one step smaller, and that is remembered.
 const Qs=new URLSearchParams(location.search),coarse=matchMedia('(pointer:coarse)').matches||Qs.has('touch'),mem={get:k=>{try{return+localStorage.getItem(k)||0}catch{return 0}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
-let tot=0;export const KL=(()=>{if(Qs.has('klein'))return+Qs.get('klein');if(!coarse)return 0;let n=mem.get('he_stufe');if(mem.get('he_lief')){if(n>1)tot=1;n=Math.min(2,Math.max(n,Math.min(screen.width,screen.height)<700?1:0)+1);mem.set('he_stufe',n)}return Math.max(n,Math.min(screen.width,screen.height)<700?1:0)})();
+let tot=0;export const TOUCH=coarse,KL=(()=>{if(Qs.has('klein'))return+Qs.get('klein');if(!coarse)return 0;let n=mem.get('he_stufe');if(mem.get('he_lief')){if(n>1)tot=1;n=Math.min(2,Math.max(n,Math.min(screen.width,screen.height)<700?1:0)+1);mem.set('he_stufe',n)}return Math.max(n,Math.min(screen.width,screen.height)<700?1:0)})();
 if(coarse){const an=()=>mem.set('he_lief',document.hidden?0:1);an();document.addEventListener('visibilitychange',an);addEventListener('pagehide',()=>mem.set('he_lief',0));addEventListener('pageshow',an);
  // a picture is only needed until the graphics chip has it
  const P=WebGL2RenderingContext.prototype;for(const n of['texImage2D','texSubImage2D']){const o=P[n];P[n]=function(...a){o.apply(this,a);const i=a[a.length-1];if(i instanceof ImageBitmap)setTimeout(()=>i.close(),500)}}
