@@ -142,11 +142,12 @@ export async function intro(c){let ff=0;const snd=Object.create(c.snd);snd.play=
   await line('flo','Du weißt schon, dass das Krankenhaus leer steht?',{cam:cF(),at:nico});
   await line('nico','Eben. Und falls nicht, bin ich froh, dass ich ihn hab. Nur ich fass den an, klar?',{cam:cN(),at:F.me});
   nico.hands={};nico.gun=0;await line('ich','Steck das Ding weg und fahr. Meine Kamera läuft schon.',{cam:S([-5.0,1.45,2.7],[-1.6,1.05,-.4],34,{p2:[-4.7,1.42,2.4]})});
-  await fade(1,.6);beat();for(const e of s.ppl)e.gone=1;for(const e of s.ppl)e.mesh.visible=false;for(const d of[0,.35,.75,1.0])spaeter(d,()=>snd.play('slam',.32,{rate:1.5+d*.2,wet:.1}));await wait(1.3);
+  await fade(1,.6);beat();for(const e of s.ppl)e.gone=1;for(const e of s.ppl)e.mesh.visible=false;for(const d of[0,.35,.75,1.0])spaeter(d,()=>snd.play('autotuer',.9,{rate:.96+d*.09,von:2.95,wet:.1}));await wait(1.3);
   s.car.hl.uniforms.uE.value.set(14,12.6,9.8);s.lamps[3].p=[3.2,1,.35];s.lamps[3].k=9;shot=S([6.8,.75,2.9],[.4,.75,.1],36,{p2:[6.9,.78,2.6]});talkers=[];amb('auto');fade(0,.5);await wait(.9);const z0=s.car.position.x;let v=0;const f=dt=>{v=Math.min(9,v+dt*3.2);s.car.position.x+=v*dt;s.lamps[3].p[0]=s.car.position.x+3.3;s.lamps[2].p[0]=s.car.position.x-2.25};ticks.push(f);await until(()=>s.car.position.x>5.2);await fade(1,.35);ticks=ticks.filter(q=>q!=f);s.car.position.x=z0};
  // ---------- 3. on the road
  const fahrt=async()=>{const s=aut,{nico,flo}=s;amb('auto');F.me=[.35,1.2,.9];nico.fixed=[-.3,1.0,-14];flo.eyes=[.37,.85,-.4];await enter(s,S([.10,1.17,.98],[-.02,1.00,-3],52,{p2:[.05,1.16,.92],d:16}));talkers=s.ppl.slice();
   let k=0,go=1;const f=(dt,t)=>{k=Math.min(1,k+dt*go);map(ease(k),t)};go=1/19;ticks.push(f);beat();await fade(0,.8);await wait(1.2);mp.className='on';
+  snd.play('autoradio',.5);spaeter(2,()=>snd.play('click',.5)); // only noise, so he turns it off
   await line('tarek','Wer hat eigentlich entschieden, dass Flo die Musik macht?',{gap:.5});
   await line('flo','Das ist ein Klassiker.',{at:[.2,1.2,.9],gap:.7});
   await until(()=>k>.52);mp.className='';await wait(.8);flo.eyes=[.37,.85,-.4];
@@ -157,7 +158,7 @@ export async function intro(c){let ff=0;const snd=Object.create(c.snd);snd.play=
  // ---------- 4. the fence
  const zaun=async()=>{setDay(.8);quest.q=.8;for(const n of['E0','E1']){const d=door[n];d.a=0;d.om=0;d.lock='zu'}const X=4.35,h=(x,z)=>L.floorAt(x,z);
   const n=walker('nico',1),tk=walker('tarek',.98),fl=walker('flo',.96);ppl=[n,tk,fl];talkers=ppl;at(n,X-.2,54.6,Math.PI);at(tk,X-1.3,55.4,Math.PI);at(fl,X+1.0,55.8,Math.PI);n.way=[[X-.1,51.5]];tk.way=[[X-1.5,52.2]];fl.way=[[X+1.2,52.4]];n.run=tk.run=fl.run=1.4;P.x=X;P.z=47.5;P.fy=null;P.yaw=P.by=P.ly=Math.PI;P.light=true;c.lamp(true);F.lock=1;world();const g=h(X,57);
-  F.spot={p:V(X+.7,g+1.55,58.8),d:V(-.10,-.07,-1).normalize()};shot=S([X+.6,g+3.5,58.2],[X-.1,g+1.9,46],50,{p2:[X+.4,g+3.1,57.2],d:7});for(const d of[0,.4,.8])spaeter(d,()=>snd.play('slam',.26,{rate:1.6,wet:.1}));await wait(.3);beat();fade(0,1.2);title('Tannhof, 23:12 Uhr',2.2);await wait(3.0);
+  F.spot={p:V(X+.7,g+1.55,58.8),d:V(-.10,-.07,-1).normalize()};shot=S([X+.6,g+3.5,58.2],[X-.1,g+1.9,46],50,{p2:[X+.4,g+3.1,57.2],d:7});await wait(.3);beat();fade(0,1.2);title('Tannhof, 23:12 Uhr',2.2);await wait(3.0);
   F.me=null;const y0=h(X,48);F.spot={p:V(X+1.5,y0+1.55,48.0),d:V(-.30,-.06,1).normalize()};shot=S([X+1.25,y0+1.50,48.2],[X-.25,y0+1.22,52],50,{p2:[X+.85,y0+1.48,48.35],d:18});for(const e of ppl)e.eyes=[X,y0+1.5,48];await line('flo','Da hinten ist es. Einmal durch den Wald, vielleicht hundert Meter.');
   await line('tarek','„Betreten verboten. Lebensgefahr.“ Na super.');
   await line('ich','Alles mit Band abgesperrt. Der Zaun geht einmal komplett rum.');
