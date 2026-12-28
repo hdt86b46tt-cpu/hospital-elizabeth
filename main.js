@@ -1,7 +1,7 @@
 import{loadModel}from'./modelle.js';import * as LD from './lade.js';import{labData,labBatches,labDoors,lab}from'./labor.js';import{person,busy}from'./leute.js';import{CAB}from'./lift.js';import{intro}from'./intro.js';
 import * as T from './three.module.min.js';
 import {MIST,VERT,FRAG,GLASSF,FSV,DOWN,UP,EXPO,POST,VOL,VBL,COPY,LENS} from './shaders.js';
-import {loadCrawler,Crawler,Guard} from './monster.js';import {loadLegs,Legs} from './koerper.js';
+import {loadCrawler,Crawler,Guard,loadMan} from './monster.js';import {loadLegs,Legs} from './koerper.js';
 import {Ragdoll} from './phys.js'
 import {LB} from './wunde.js';
 import {Game} from './game.js';
@@ -110,7 +110,7 @@ LD.part('bau',1);LD.say('Baue Licht');await LD.breathe(0);await LD.warm(gl,new T
 const shCam=new T.PerspectiveCamera(100,1,.06,touch?15:26),shMat=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide}),bias=new T.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
 // ---------- creatures (loaded after the probes so they never appear in reflections of the empty building)
 LD.say('Etwas ist hier drin');await LD.breathe(0);
-const[rifleRes,crawlRes,guardRes,legsGeo]=await Promise.all([loadRifle(G,{half,tex}),loadCrawler(G,{half}),loadCrawler(G,{half,url:'mon/guard'}),loadLegs('mon/beine',half)]),crawlers=[];[guardRes.wache,crawlRes.patient]=await Promise.all([loadModel(G,'wache',guardRes),loadModel(G,'patient',crawlRes)]);
+const[rifleRes,crawlRes,guardRes,legsGeo]=await Promise.all([loadRifle(G,{half,tex}),loadCrawler(G,{half}),loadCrawler(G,{half,url:'mon/guard'}),loadLegs('mon/beine',half)]),crawlers=[];[guardRes.wache,guardRes.doktor,crawlRes.patient]=await Promise.all([loadModel(G,'wache',guardRes),loadMan(G,'doktor',guardRes),loadModel(G,'patient',crawlRes)]);
 function spawn(x,z,yaw,kind='crawler',scale=1){const c=kind=='tech'?busy(person(guardRes,1,scale)):kind=='guard'?new Guard(guardRes,scale):new Crawler(crawlRes,scale);c.kind=kind=='tech'?'guard':kind;c.pos.set(x,0,z);c.yaw=yaw;c.mesh.layers.set(1);c.u.uPMip.value=Math.log2(half?128:256);scn.add(c.mesh);crawlers.push(c);return c}
 const legs=new Legs(guardRes,legsGeo);legs.mesh.layers.set(1);legs.mesh.visible=false;legs.u.uPMip.value=Math.log2(half?128:256);scn.add(legs.mesh);
 let body=null;{const c=new Guard(guardRes,1);c.kind='body';c.u.uWet.value=1;c.u.uVar.value.set(.6,.8,.9,7.3);const s=wood.snag;c.pos.set(s.x,s.y-1.34,s.z-.06);c.yaw=Math.PI;c.sp=0;c.want=0;c.mesh.layers.set(1);c.u.uPMip.value=Math.log2(half?128:256);scn.add(c.mesh);c.update(.01,1);const r=new Ragdoll(c,{floorAt:()=>-9,cell:()=>[]},[.3,0],null,null);{const c0=r.p.chest.x.clone(),hx=V3(.60,.42,.24);r.pin=[[r.p.chest,c0],[r.p.handL,c0.clone().add(r.p.handL.x.x<c0.x?V3(-hx.x,hx.y,hx.z):hx)]];r.c.push([r.p.footL,r.p.footR,.46,-1],[r.p.head,r.p.hips,.62,-1])}r.p.head.v.set(.5,0,-.8);for(let i=0;i<150;i++){r.rest=0;r.age=Math.min(r.age,2);r.step(.033,{play(){}})}r.pose();c.B[c.B.length-1].makeScale(0,0,0);const gi=c.R.m.b.findIndex(b=>b.n=='gun');if(gi>=0)c.B[gi].makeScale(0,0,0);body=c;c.at=r.p.chest.x.clone();c.fix=1;crawlers.push(c)}

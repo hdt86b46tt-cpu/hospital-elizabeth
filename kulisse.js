@@ -15,15 +15,15 @@ export function kulisse({K,G,car,beer,flatC,lathe,wood,Y}){
     const g=s.add(beer(.35+R()*.6),null,[x+Math.sin(a+.32)*.27,Y,z+Math.cos(a+.32)*.27]);(s.gg??=[]).push(g);e.glas=g});
    kerze(x,Y,z);const q=s.add(model('carved_wooden_plate'),null,[x+.12,Y,z-.10]);q.scale.setScalar(.7);if(gr.length)s.tische.push({l:gr,n:R()*2,w:0});return gr};
   const P=Math.PI;
-  const FARB=[[.055,.012,.014],[.022,.040,.026],[.10,.092,.075],[.018,.020,.026],[.075,.048,.020],[.035,.020,.045],[.05,.055,.062],[.016,.030,.048]];let fi=0;const farbe=e=>e.u.uCo.value.set(...FARB[fi++%8]);
+  const FARB=[[.055,.012,.014],[.022,.040,.026],[.10,.092,.075],[.018,.020,.026],[.075,.048,.020],[.035,.020,.045],[.05,.055,.062],[.016,.030,.048]];let fi=0;const ge={};const farbe=e=>{const n=ge[e.who]=(ge[e.who]||0)+1;if(n>1)e.u.uCo.value.set(...FARB[fi++%8])}; // the second of a kind wears another shirt
   tisch(-4.15,-1.35,[['g1',.5,'sHor'],['g4',2.5,'sBein'],['g3',4.6,'sHor']]);
   tisch(3.35,.05,[['g2',4.4,'sHor','sRed',.97],['wirt',.2,'sBein'],['g1',1.9,'sHor','sRed',.98]]);
-  tisch(-4.6,1.75,[['g2',1.3,'sBein'],['nico',3.6,'sHor','sRed',1.01],[0,5.4]]);
+  tisch(-4.6,1.75,[['g2',1.3,'sBein'],['g3',3.6,'sHor','sRed',1.01],[0,5.4]]);
   tisch(2.9,2.95,[['g4',3.3,'sHor'],['g3',5.0,'sBein'],[0,1.2]]);
-  tisch(-1.5,3.9,[['tarek',.6,'sHor'],[0,2.6],['g2',4.6,'sHor']]);
+  tisch(-1.5,3.9,[['g1',.6,'sHor'],[0,2.6],['g2',4.6,'sHor']]);
   // standing: two at the darts, one at the bar next to the first
   const st=(k,x,z,yaw,idle,talk)=>{const e=s.actor(k,1,'steh',[x,0,z],yaw);e.lod(0);alive(e,idle,talk||'tRed');e.gast=1;farbe(e);return e};
-  const d1=st('g4',-5.35,-.55,-1.9,'tWart2'),d2=st('flo',-4.9,.25,-2.5,'tTrink');d1.eyes=[-6.4,1.7,-1.3];s.tische.push({l:[d1,d2],n:3,w:0});
+  const d1=st('g4',-5.35,-.55,-1.9,'tWart2'),d2=st('g1',-4.9,.25,-2.5,'tTrink');d1.eyes=[-6.4,1.7,-1.3];s.tische.push({l:[d1,d2],n:3,w:0});
   const g2=s.actor('g3',1,'stool',[1.62,0,-1.42],P);g2.lod(0);alive(g2,'sHor','sRed',1);g2.hands={L:[.2,1.14,.42,1],R:[-.17,1.14,.42,1]};g2.eyes=[1.35,1.55,-2.75];g2.gast=1;farbe(g2);s.tische.push({l:[g2,s.wirt],n:2.5,w:0});
   alive(s.wirt,'tWart2','tWart');s.wirt.nurHor=0;
   // the room itself
