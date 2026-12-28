@@ -2,6 +2,15 @@
 // ahead, and the bar only shows what is really done: bytes, building, shaders, first pictures. It is full when the game is ready.
 const raw=fetch.bind(globalThis),$=s=>document.querySelector(s),now=()=>performance.now();
 const W={dl:.46,bau:.14,sh:.22,pr:.08,wer:.06,erst:.04},F={dl:0,bau:0,sh:0,pr:0,wer:0,erst:0};
+// How sparing to be with memory. 0: computer and tablet, 1: phone, 2: a phone on which even that was too much.
+// A page that the system kills sends no pagehide, so the mark is still there on the next start: then one step smaller, and that is remembered.
+const Qs=new URLSearchParams(location.search),coarse=matchMedia('(pointer:coarse)').matches||Qs.has('touch'),mem={get:k=>{try{return+localStorage.getItem(k)||0}catch{return 0}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
+let tot=0;export const KL=(()=>{if(Qs.has('klein'))return+Qs.get('klein');if(!coarse)return 0;let n=mem.get('he_stufe');if(mem.get('he_lief')){if(n>1)tot=1;n=Math.min(2,Math.max(n,Math.min(screen.width,screen.height)<700?1:0)+1);mem.set('he_stufe',n)}return Math.max(n,Math.min(screen.width,screen.height)<700?1:0)})();
+if(coarse){const an=()=>mem.set('he_lief',document.hidden?0:1);an();document.addEventListener('visibilitychange',an);addEventListener('pagehide',()=>mem.set('he_lief',0));addEventListener('pageshow',an);
+ // a picture is only needed until the graphics chip has it
+ const P=WebGL2RenderingContext.prototype;for(const n of['texImage2D','texSubImage2D']){const o=P[n];P[n]=function(...a){o.apply(this,a);const i=a[a.length-1];if(i instanceof ImageBitmap)setTimeout(()=>i.close(),500)}}
+ // unpacking takes far more room than the finished picture: two at a time. Option kl: half the size (a quarter in step 2)
+ const c=globalThis.createImageBitmap.bind(globalThis),W8=[];let n=0;globalThis.createImageBitmap=async(...a)=>{while(n>=(KL?2:4))await new Promise(r=>W8.push(r));n++;try{let i=await c(...a);const o=a[a.length-1];if(o?.mx&&i.width>o.mx){const j=await c(i,{resizeWidth:o.mx,resizeHeight:Math.round(o.mx*i.height/i.width),resizeQuality:'high'});i.close();i=j}const k=o?.kl&&Math.max(i.width,i.height)>512?KL:0;if(k){const w=Math.max(1,i.width>>k),h=Math.max(1,i.height>>k),j=await c(i,{resizeWidth:w,resizeHeight:h,resizeQuality:'high',premultiplyAlpha:o.premultiplyAlpha||'default',colorSpaceConversion:'none'});i.close();i=j}return i}finally{n--;W8.shift()?.()}}}
 let S={},K={},got=0,all=0,shown=0,open=1,last=0,held=0,run=0,Q=[];const P={};
 function draw(){let p=0;for(const k in W)p+=W[k]*F[k];p=Math.max(shown,Math.min(p,F.erst<1?.99:1));shown=p;const b=$('#bar i'),n=$('#pro');if(b)b.style.width=(p*100).toFixed(1)+'%';if(n)n.textContent=Math.floor(p*100)+' %'}
 export const part=(k,f)=>{F[k]=Math.max(F[k],Math.min(1,f));draw()};
@@ -13,9 +22,10 @@ async function load(u){for(let n=0;;n++){let c=0;try{const r=await raw(u);if(!r.
   if(out[0]?.[0]==31&&out[0][1]==139)return await new Response(new Blob(out).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const b=new Uint8Array(c);let k=0;for(const a of out){b.set(a,k);k+=a.length}return b.buffer}catch(e){got-=c;if(n>=3)throw Error(u+' '+e.message);await new Promise(r=>setTimeout(r,500*2**n))}}}
 // ahead of time, six at once, but never more than 45 MB waiting in memory
-function pump(){while(open&&run<6&&held<45e6&&Q.length){const u=Q.shift();if(P[u])continue;run++;const s=S[u];held+=s;const p=P[u]=load(u);p.ahead=s;p.catch(()=>{}).finally(()=>{run--;pump()})}}
+function pump(){while(open&&run<6&&held<(KL?16e6:45e6)&&Q.length){const u=Q.shift();if(P[u])continue;run++;const s=S[u];held+=s;const p=P[u]=load(u);p.ahead=s;p.catch(()=>{}).finally(()=>{run--;pump()})}}
 const take=u=>{const p=P[u]??=load(u);if(p.ahead){held-=p.ahead;p.ahead=0;pump()}delete S[u];return p.then(b=>{delete P[u];return{ok:true,status:200,arrayBuffer:async()=>b,json:async()=>JSON.parse(new TextDecoder().decode(b)),blob:async()=>new Blob([b],{type:type(u)})}})};
-export async function list(touch){try{const r=await raw('data/groessen.json');if(r.ok){const j=await r.json();K=touch?j.klein:{};Q=(touch?j.touch:j.pc).map(([u,n])=>{S[u]=n;all+=n;return u})}}catch{}
+export async function list(touch){if(tot){const g=$('#go');say('Der Speicher von deinem Handy hat nicht gereicht. Schließ andere Apps und Tabs und tippe dann auf Laden.');if(g){const t=g.textContent;g.textContent='Laden';g.hidden=false;await new Promise(r=>g.onclick=r);g.onclick=null;g.textContent=t;g.hidden=true;say('Lade')}}
+ try{const r=await raw('data/groessen.json');if(r.ok){const j=await r.json();K=touch?j.klein:{};Q=(touch?j.touch:j.pc).map(([u,n])=>{S[u]=n;all+=n;return u})}}catch{}
  globalThis.fetch=(u,o)=>typeof u!='string'||o?raw(u,o):K[u]?piece(u):u in S?take(u):raw(u,o);pump()}
 // textures that a tablet would shrink anyway come in the small size, all in one file
 let pack=null;const piece=async u=>{const[o,n]=K[u],b=await(await(pack??=take('tex/klein.bin'))).arrayBuffer(),c=b.slice(o,o+n);return{ok:true,status:200,arrayBuffer:async()=>c,blob:async()=>new Blob([c],{type:type(u)})}};

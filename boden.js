@@ -1,4 +1,5 @@
 // The forest floor: a map of relief, wetness, path and grass, real relief around the camera, single blades, litter, stones, ferns and shrubs with true cut-outs.
+import {KL} from './lade.js';
 import * as T from './three.module.min.js';import{SUNV,VERT}from'./shaders.js';import{pathD,pathX,pathE,hill,river,xleft,WATER,WALLCLIP}from'./world.js';
 const X0=-19,Y0=-74,SX=54,SY=74,ss=(a,b,x)=>{const q=Math.max(0,Math.min(1,(x-a)/(b-a)));return q*q*(3-2*q)};
 // height of the relief above the smooth slope. It is only there close to the camera and dies away before the coarse ground takes over.
@@ -7,7 +8,7 @@ export async function boden(D,G,scn,{half,gl,U,LIT,WIND,tr,geo,m,lot,low,sky}){
  // ---- files: one block of meshes, one sheet with all leaves (and the mud below it)
  const[B,img]=await Promise.all([fetch('for/boden.bin').then(r=>r.arrayBuffer()),fetch('for/boden.webp').then(r=>r.blob())]),jl=new Uint32Array(B,0,1)[0],J=JSON.parse(new TextDecoder().decode(new Uint8Array(B,4,jl))),B0=4+jl;
  const cut=async(x,y,w,h,n,c)=>{const i=await createImageBitmap(img,x,y,w,h,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none',...(n<w?{resizeWidth:n,resizeHeight:n*h/w,resizeQuality:'high'}:{})}),t=new T.Texture(i);t.flipY=false;t.colorSpace=c?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;return t};
- const[atl,mA,mN]=await Promise.all([cut(0,0,2048,2048,half?1536:2048,1),cut(0,2048,1024,1024,half?512:1024,1),cut(1024,2048,1024,1024,half?512:1024,0)]);
+ const[atl,mA,mN]=await Promise.all([cut(0,0,2048,2048,KL?1024:half?1536:2048,1),cut(0,2048,1024,1024,KL?256:half?512:1024,1),cut(1024,2048,1024,1024,KL?256:half?512:1024,0)]);
  // ---- height and water of the slope, once on the processor
  const w=half?324:432,h=half?444:592,d=new Float32Array(w*h*4),nz=(x,y)=>Math.sin(x*1.7+Math.sin(y*1.1)*1.3)*.5+Math.sin(y*2.3+x*.7+1.)*.5;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=X0+(i+.5)/w*SX,y=Y0+(j+.5)/h*SY,z=hill(x,y),q=pathD(x,y),o=(j*w+i)*4,dp=WATER-z;let g=ss(.70,1.9,q+.26*nz(x*2,y*2));if(y>-.5)g=0;if(y>-3.7&&(x>-1.6&&x<4.2||x>22.2&&x<26.4))g=0;const sl=Math.hypot(hill(x+.3,y)-hill(x-.3,y),hill(x,y+.3)-hill(x,y-.3))/.6;g*=1-.75*ss(.7,1.5,sl);g*=1-ss(.16,.42,dp);d[o]=z;d[o+1]=g;d[o+2]=dp;d[o+3]=Math.min(1,.5+.5*nz(x*.31+4,y*.27))}
