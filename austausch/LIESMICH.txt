@@ -1,0 +1,4 @@
+modelle/   Figuren aus dem Spiel als GLB, mit Skelett, Texturen und Bewegungen. waffen_teile.glb: Waffen in Einzelteilen, ohne Texturen.
+Hinweise: Kleine Pistolen an Wache, Patient und Forscher hängen am Knochen "gun". Das Spiel setzt oder versteckt sie per Code.
+Haare und Kleidung vom kriechenden Monster und vom alten Forscher haben hier einfache Farben, im Spiel kommen sie aus dem Shader.
+Bewegungen der Menschen: CMU Graphics Lab, mocap.cs.cmu.edu (NSF EIA-0196217).
