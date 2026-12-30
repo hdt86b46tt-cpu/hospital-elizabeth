@@ -45,7 +45,7 @@ w.y=.012*sin(uT*4.3+position.x*7.+position.z*5.+o.x)*uWind*g*min(hh,1.);
 for(int i=0;i<3;i++){vec2 d=o.xz-uFoot[i].xy;float r=dot(d,d),k=exp(-r*1.6)*uFoot[i].z*min(hh,1.2);w.xz+=normalize(d+1e-3)*k*.55;w.y-=k*.18;}
 transformed+=(w*I)/max(dot(I[1],I[1]),1e-3);}`:''}
 ${vert}`);
-  s.fragmentShader=PF+'varying vec3 k2P;\n'+fpars+'\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',LFX).replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec3 k2W=(uCW*vec4(-vViewPosition,1.)).xyz;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+norm).replace('#include <color_fragment>','#include <color_fragment>\n'+frag).replace('#include <fog_fragment>',fogless?'':FOGF)};
+  s.fragmentShader=PF+'varying vec3 k2P;\n'+fpars+'\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',LFX).replace('#include <normal_fragment_begin>',leaf?T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'):'#include <normal_fragment_begin>').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec3 k2W=(uCW*vec4(-vViewPosition,1.)).xyz;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+norm).replace('#include <color_fragment>','#include <color_fragment>\n'+frag).replace('#include <fog_fragment>',fogless?'':FOGF)};
  m.customProgramCacheKey=()=>[wind,leaf,vert,frag,fpars,vpars,fogless,norm,key].join('|');return m}
 // shadow of swaying leaves: the same wind, and holes where the leaf has holes
 export function depthOf(m,x={}){const d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:m.side});return d}

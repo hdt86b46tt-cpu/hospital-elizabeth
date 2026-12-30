@@ -1,6 +1,7 @@
 // The jungle between the hidden exit and the car: cliffs full of ferns, a pond with a waterfall, a brook, a bridge, two ways through and a slope of mud.
 import{T,V,M,U,cl,ss,mix,sm,wrap,rng,noise,fbm,tex,canvas,Q,cam,snd,pl,Pack,Sun,Sky,PO}from'./basis.js';
-import{Welt,Flora,merge,box,tube,krone,wedel,stamm,ZELL}from'./welt.js';
+import{Welt,Flora,merge,box,tube,krone,wedel,stamm,ZELL}from'./welt.js';import{urwald,teppich}from'./urwald.js';
+const URL_OHNE=/ohneur/.test(location.search);
 export const WL=-1.62; // the water
 // the ways: every row one trail
 export const WEGE=[[[0,-3],[-3,-14],[-6,-24],[1,-36],[7,-46]],[[7,-46],[-4,-54],[-15,-62],[-21,-78],[-17,-94],[-14,-104],[-14,-112],[-17,-122],[-24,-134]],[[7,-46],[19,-52],[30,-60],[36,-72],[33,-86],[25,-98],[22,-106],[22,-118],[18,-130]],[[-15,-62],[2,-68],[18,-78],[33,-86]],[[-24,-134],[-10,-136],[4,-133],[18,-130]],[[-24,-134],[-27,-146],[-16,-156],[0,-160]],[[18,-130],[20,-144],[10,-154],[0,-160]],[[0,-160],[7,-170],[9,-182],[20,-192],[26,-204],[34,-216]]];
@@ -71,16 +72,17 @@ d+=(p.x>38.?1.:0.)*vec2(sin(length(p-vec2(47.,-108.))*5.-uT*7.),0.)*.10*exp(-abs
  const kro=(n,len,w,rise,dr,z='palm',y=0,seg=6)=>{const L=[];for(let i=0;i<n;i++){const g=wedel(typeof z=='string'?z:z[i%z.length],len*(.8+.35*R()),w,rise-(i%3)*.28+(R()-.5)*.25,dr*(.8+.4*R()),seg);g.rotateY(i*2.4+R()*.4);g.translate(0,y,0);L.push(g)}return merge(L)};
  for(const[h,r,n,len,w,ri,dr,cnt,f0,ro]of[[6.2,.15,15,3.4,1.5,.95,2.2,46,.95,0],[3.9,.13,14,3.0,1.35,.9,2.0,44,.9,0],[1.9,.12,15,2.5,1.15,.62,1.5,90,.7,1],[.25,.08,11,2.2,1.0,1.1,1.5,150,.8,0]]){const g=stamm(R,h,r,{bend:h>3?1.1:.2,root:.25,rad:8,seg:6}),k=kro(n,len,w,ri,dr);k.translate(g.top.x,g.top.y-.05,g.top.z);const I=spot((x,z)=>{const d=W.dp(x,z);if(d<(h>3?2.2:1.75)||W.far(x,z)>f0||W.wa(x,z)<.7||!ok(x,z,.5))return;return[x,W.ground(x,z)-.05,z,R()*6.3,.8+R()*.45]},cnt,40);if(h>1)for(const p of I)W.cyl(p[0],p[2],r*1.3,-20,30,'holz');else for(const p of I)W.busch(p[0],p[2],.9,p[1]+1.5);fl.add([{g:[g],m:pm}],I,{n0:0,n1:120});fl.add([{g:[k],m:lf}],I,{n0:0,n1:120})}
  {const k=kro(8,2.7,.72,1.25,1.5,['ban1','ban2'],1.0),g=stamm(R,1.2,.10,{bend:.1,root:.2,rad:8,seg:3}),I=spot((x,z)=>{const d=W.dp(x,z);return d>1.9&&W.far(x,z)<.6&&W.wa(x,z)>.5&&ok(x,z,.5)&&[x,W.ground(x,z)-.05,z,R()*6.3,.7+R()*.5]},120,40);for(const p of I)W.busch(p[0],p[2],1.0,p[1]+1.7);fl.add([{g:[k],m:lf}],I,{n0:0,n1:90});fl.add([{g:[g],m:M({color:0x5a6b2a,roughness:.8})}],I,{n0:0,n1:90})}
+ if(!URL_OHNE)urwald(W,scn,{R,spot,ok,steep,bk,bk2,lf2,lf,pm});
  // ---------- the thicket itself: patches of one kind, thick beside the trail
  const dich=(n,sz,f,o,x)=>{const b=n.length*3.7;pack(n,spot((a,z)=>{const d=W.dp(a,z);if(d<f.d0||d>f.d1||W.wa(a,z)<(f.w0??.35)||steep(a,z)>.42)return;if(noise(a*.16+b,z*.16-b)<f.p||!ok(a,z,.2))return;const s=sz[0]+R()*sz[1];if(f.b)W.busch(a,z,f.b*s,W.ground(a,z)+f.bh*s);return[a,W.ground(a,z)-.03,z,R()*6.3,s]},f.n,26),o,x)};
  pack('fern_02',W.fern,{n0:9,n1:70,cap0:70});
  dich('fern_02',[1.1,1.3],{n:1500,d0:1.0,d1:15,p:.36,b:.55,bh:.6},{n0:8,n1:50,cap0:70});dich('calathea_orbifolia_01',[1.1,.9],{n:560,d0:1.1,d1:13,p:.52},{n0:6,n1:38,cap0:40});dich('anthurium_botany_01',[1.4,1.1],{n:600,d0:1.2,d1:14,p:.45,b:.5,bh:.8},{n0:7,n1:44,cap0:40});dich('shrub_02',[.55,.5],{n:420,d0:1.9,d1:15,p:.42,b:.75,bh:1.6},{n0:9,n1:60,cap0:30});dich('shrub_03',[1.6,1.6],{n:620,d0:1.1,d1:13,p:.4},{n0:6,n1:40,cap0:40});dich('weed_plant_02',[.7,.6],{n:900,d0:.8,d1:9,p:.35},{n0:5,n1:26,cast:0,cap0:50});dich('periwinkle_plant',[.9,.7],{n:260,d0:.9,d1:8,p:.6},{n0:5,n1:26,cast:0,cap0:30});dich('flower_heliophila',[.8,.6],{n:90,d0:1.0,d1:6,p:.62},{n0:5,n1:26,cast:0,cap0:14});dich('nettle_plant',[1.2,.8],{n:380,d0:1.2,d1:12,p:.5},{n0:6,n1:34,cap0:30});dich('pachira_aquatica_01',[.9,.7],{n:120,d0:2.0,d1:14,p:.45,b:.8,bh:1.6},{n0:9,n1:70,cap0:14});
  // clover right up to the feet, like a carpet
  dich('shrub_sorrel_01',[1.5,1.6],{n:4600,d0:.62,d1:7.5,p:.33,w0:.15},{n0:5,n1:21,cast:0,cap0:260});
- {const L=[];for(let i=0;i<3;i++){const g=new T.PlaneGeometry(.95,.75,1,2),u=g.attributes.uv,[a,b,c,d]=ZELL.gras;for(let k=0;k<u.count;k++)u.setXY(k,a+u.getX(k)*c,b+(1-u.getY(k))*d);const N=g.attributes.normal;for(let k=0;k<N.count;k++)N.setXYZ(k,0,1,0);g.translate(0,.36,.05);g.rotateY(i*1.05);L.push(g)}const g=merge(L),I=[];for(let i=0;i<60000&&I.length<5200;i++){const x=X0+4+R()*(NX*ST-8),z=Z0+4+R()*(NZ*ST-8),d=W.dp(x,z),w=W.wa(x,z);if(d<.75||d>10||w<-.6||W.far(x,z)>.7)continue;if(noise(x*.2+40,z*.2)<(w<2.2?.2:.42))continue;I.push([x,W.ground(x,z)-.04,z,R()*6.3,w<1.6?.9+R()*.9:.5+R()*.7])}fl.add([{g:[g],m:M({map:bl,alphaTest:.38,side:T.DoubleSide,color:0xc9d6a0},{lambert:1,wind:1.1,leaf:1})}],I,{n0:0,n1:34,cast:0})}
+ teppich(W,scn,{steep});
  ready(.95);W.P=P;W.F_=F;W.lf=lf;leben(W,scn,R);
  // ---------- light
- W.sun=new Sun(scn,{size:Q?24:30});W.sky=new Sky(scn);W.licht=(k=1)=>{W.sky.set(.42,W.sun,V(-.50,.60,-.62),{fog:.0085,mist:.085,mh:.16,y0:-2.5,env:.62*k,amb:.52*k,key:2.3,cov:.62});U.uFogC.value.setRGB(.36*k,.47*k,.45*k);U.uFogS.value.setRGB(1.35*k,1.18*k,.80*k);U.uDap.value=.85};W.licht();
+ W.sun=new Sun(scn,{size:Q?24:30});W.sky=new Sky(scn);W.licht=(k=1)=>{W.sky.set(.55,W.sun,V(-.42,.72,-.55),{fog:.0085,mist:.022,mh:.22,y0:-2.5,env:.10*k,amb:.34*k,key:10,cov:.62,gr:[.10,.14,.06]});U.uFogC.value.setRGB(.060*k,.128*k,.118*k);U.uFogS.value.setRGB(.50*k,.46*k,.22*k);U.uDap.value=.35;W.sun.hemi.color.setRGB(.46,.66,.40);W.sun.hemi.groundColor.setRGB(.13,.16,.07);PO.evT=.62;PO.ray=.7;PO.vig=1.1};W.licht();
  W.netz=netz(W);return W}
 // ---------- what people left here
 function bauten(W,scn,{P,F,bre,bren,ros,bet,bk,lf,R}){
