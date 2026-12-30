@@ -62,7 +62,7 @@ export function plot(c){const{quest,say,obj,items,door,snd,P,game,G,D,L,cam,W,RO
  o.goal=()=>{if(o.lab?.goal?.())return;const[a,b]=next();o.gt_=a;obj(a,b)};
  o.reset=()=>{Object.assign(quest,{lp:0,karte:0,fk:0,gk:0,gz:0,heft:0,bar:0,zu:0,known:0,lab:0,cp:null,code:String(1000+Math.floor(Math.random()*9000))});o.cl=null;o.hold=0;bar.t=-1;bar.root.visible=false;lay.visible=true;lay.gone=0;pane.reset();solid(1);sh.className='';LP.close();LP.k=0;kc.visible=false;o.lab?.reset()};
  o.fresh=()=>{o.ck=null};
- o.update=(dt,t)=>{pane.step(dt);const h=hof(P.x,P.z),r=c.roomAt(P.x,P.z);game.hide=bar.step(dt,cam)||!!o.held;LP.step(dt);karte();if(quest.in&&h=='h'&&!quest.hv){quest.hv=1;if(!quest.heft||!quest.karte){o.save('hof');say('Das war mal ein Garten.',3600)}}
+ o.update=(dt,t)=>{pane.step(dt);const h=hof(P.x,P.z),r=c.roomAt(P.x,P.z);game.hide=bar.step(dt,cam)||!!o.held;LP.step(dt);karte();if(quest.in&&h=='h'&&!quest.hv){quest.hv=1;if(!quest.heft||!quest.karte){o.save('hof');say('Das war mal ein Garten.',3600);setTimeout(()=>{if(!game.dead&&hof(P.x,P.z)=='h')say('Da drüben sind wir rübergeklettert. Alleine komm ich da nicht mehr hoch.',4600)},4400)}}
   if(quest.in&&!quest.heft&&!quest.fb&&r=='H'){quest.fb=1;setTimeout(()=>say('Das hier war nie ein Krankenhaus. Eine Fabrik, direkt daneben.',4600),900)}
   if((o.gt=(o.gt||0)-dt)<0){o.gt=.7;if(r!='X'&&/^Zurück ins/.test(obj.t))o.goal();else if(quest.pow&&o.gt_&&obj.t==o.gt_&&/Hof/.test(o.gt_)&&!quest.lab)o.goal()}
   o.geh.update();o.lab?.update(dt,t)};
