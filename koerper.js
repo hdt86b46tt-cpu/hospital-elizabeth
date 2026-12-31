@@ -1,12 +1,12 @@
 // The wearer's own body as the chest camera sees it: jacket, field trousers, laced boots (tools/koerper.py). The trunk hangs on the camera, the feet belong to the floor.
-import * as T from './three.module.min.js';import{Crawler}from'./monster.js';
+import * as T from './three.module.min.js';import{Crawler,art}from'./monster.js';
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ss=(a,b,x)=>{const q=cl((x-a)/(b-a),0,1);return q*q*(3-2*q)},sm=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-r*dt)),wr=a=>Math.atan2(Math.sin(a),Math.cos(a)),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 export async function loadLegs(url='mon/beine',half=0){const[m,b,i]=await Promise.all([fetch(url+'.json').then(r=>r.json()),fetch(url+'.bin').then(r=>r.arrayBuffer()),fetch(url+'.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',...(half?{resizeWidth:512,resizeHeight:768,resizeQuality:'high'}:{})}))]),g=new T.BufferGeometry,A=(k,C)=>new C(b,m.a[k][0],m.a[k][1]),at=(n,a,s)=>g.setAttribute(n,new T.BufferAttribute(a,s));at('position',A('p',Float32Array),3);at('normal',A('n',Float32Array),3);at('auv',A('u',Float32Array),2);at('aw',A('w',Float32Array),4);at('aj',A('j',Uint8Array),4);at('ak',A('k',Uint8Array),1);g.setAttribute('ar',g.attributes.position);g.setIndex(new T.BufferAttribute(A('i',Uint32Array),1));
  const t=new T.Texture(i);t.flipY=false;t.colorSpace=T.NoColorSpace;t.anisotropy=8;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;g.userData.map=t;return g}
 // where the chest hangs behind the lens, height of the ankle, from there to the ball of the foot and to the heel, bones of thigh and shin
 const BACK=.215,ANK=.085,BALL=.130,HEEL=-.062,X0=V(1,0,0),Z0=V(0,0,1),v1=V(),v2=V(),v3=V(),v4=V(),q1=new T.Quaternion,q2=new T.Quaternion,m1=new T.Matrix4,E=new T.Euler,ONE=V(1,1,1);
 export class Legs extends Crawler{
- constructor(R,g){super(R,1);this.mesh.geometry=g;this.u.uSelf.value=2;if(g?.userData.map)this.u.tN.value=g.userData.map;this.u.uVar.value.set(0,0,0,0);this.tug=V();this.c={L:V(),R:V()};this.floor=null;this.cad=0;this.go=0;this.up=0;
+ constructor(R,g){super(R,1);this.mesh.material.defines=art(0);this.mesh.geometry=g;this.u.uSelf.value=2;if(g?.userData.map)this.u.tN.value=g.userData.map;this.u.uVar.value.set(0,0,0,0);this.tug=V();this.c={L:V(),R:V()};this.floor=null;this.cad=0;this.go=0;this.up=0;
   const h=n=>V(...R.m.b[this.id[n]].h);this.BI=this.BI.slice();this.Lq=Array.from({length:R.m.b.length},()=>new T.Quaternion);this.root=V();
   // the arm bones of the skeleton are free here: they stand in for half way joints of knee and hip and for the toes
   this.F=['L','R'].map((s,i)=>{const e=i?-1:1,A=h('thigh'+s),K=h('shin'+s),F=h('foot'+s),toe=V(F.x+e*.0129,.012,F.z+.1294),id=k=>this.id[k+s],inv=p=>new T.Matrix4().makeTranslation(-p.x,-p.y,-p.z);this.BI[id('uarm')]=inv(K);this.BI[id('farm')]=inv(A);this.BI[id('hand')]=inv(toe);

@@ -2,7 +2,7 @@
 import {Vector3} from './three.module.min.js';
 const n=(r,g,b)=>{const l=r*.3+g*.55+b*.15;return new Vector3(r/l,g/l,b/l)};
 const TUBE=n(.95,1.03,.94),GREEN=n(.87,1.06,.88),COLD=n(.80,1.02,1.16),AMBER=n(1.42,.92,.42),BULB=n(1.20,.94,.72),LAB=n(.92,1.02,1.04),NONE=n(1,1,1);
-export const lampTint=l=>{const[x,y]=l.p;if(l.lift)return BULB;if(l.box||Math.abs(x-.15)<.05&&Math.abs(y-18.75)<.05)return NONE;if(l.lab)return l.f==1?TUBE:LAB;if(l.hall)return y>50?TUBE:y>30?COLD:AMBER;if(y>30)return y<40?AMBER:TUBE;if(x<0)return GREEN;return x>10&&x<20?COLD:TUBE};
+export const lampTint=l=>{const[x,y]=l.p;if(l.lift)return BULB;if(l.geh)return AMBER;if(l.box||Math.abs(x-.15)<.05&&Math.abs(y-18.75)<.05)return NONE;if(l.lab)return l.f==1?TUBE:LAB;if(l.hall)return y>50?TUBE:y>30?COLD:AMBER;if(y>30)return y<40?AMBER:TUBE;if(x<0)return GREEN;return x>10&&x<20?COLD:TUBE};
 // paint: ivory turned yellow above, oil paint that still shines below, tobacco on the ceiling, brown linoleum. The baked relief stays as it is.
 const PAINT={hwall:{tint:[1.03,.955,.82]},hmint:{tint:[.58,.95,.80],ro:-.17},hgreen:{tint:[.36,.58,.42],ro:-.20},hblue:{tint:[.125,.23,.325],ro:-.20},hcream:{tint:[1.08,.95,.68],ro:-.14},vct:{ro:-.07},floortile:{ro:-.08},terr:{ro:-.08},ceil:{tint:[1.03,.98,.86]},ctile:{tint:[1.03,.98,.87]},ctilep:{tint:[1.03,.98,.87]},tile:{ro:-.06}};
 export const paintOld=M=>{for(const k in PAINT)if(M[k])Object.assign(M[k],PAINT[k])};

@@ -16,7 +16,7 @@ export class Wearer{
  seed(n){this.s=n>>>0||1}
  rnd(){let s=this.s;s^=s<<13;s^=s>>>17;s^=s<<5;this.s=s>>>0;return this.s/4294967296}
  gs(){return(this.rnd()+this.rnd()+this.rnd()-1.5)*2}
- reset(){Object.assign(this,{y:null,vy:0,sup:0,sf:0,vx:null,vz:0,ax:0,az:0,qx:0,qz:0,vs:0,run:0,A:0,byv:0,bpv:0,bs:null,fy:null,ld:0,kk:0,jk:0,bump:0,blk:0,vr:0,J:0,jt:0,cool:0,air:0,slow:0,st:null,sv:0,k0:{a:1,t:1,l:1,y:0},k:{a:1,l:1,y:0},ws:2,wd:.4,we:0,tw:0,feet:null,bv:0,bd:1,dep:1});for(const k in this.c){const s=this.c[k];s.x=s.v=s.t=0}}
+ reset(){Object.assign(this,{y:null,vy:0,sup:0,sf:0,vx:null,vz:0,ax:0,az:0,qx:0,qz:0,vs:0,run:0,A:0,byv:0,bpv:0,bs:null,fy:null,ld:0,kk:0,jk:0,bump:0,blk:0,vr:0,J:0,jt:0,cool:0,air:0,slow:0,st:null,sv:0,k0:{a:1,t:1,l:1,y:0},k:{a:1,l:1,y:0},ws:2,wd:.4,we:0,tw:0,feet:null,bv:0,bd:1,dep:1});for(const q of[this.c,this.n,this.tr])for(const k in q){const s=q[k];s.x=s.v=s.t=0}}
  // the tread under a point: collision knows stairs only as a ramp
  flight(x,z){const y=-z;for(const f of this.L.fl)if(f[4]!=f[5]&&x>=f[0]&&x<=f[2]&&y>=f[1]&&y<=f[3])return f;return null}
  foot(x,z){const h=this.L.floorAt(x,z),f=this.flight(x,z);if(!f)return h;const u=(f[4]<f[5]?-z-f[1]:f[3]+z)/(f[3]-f[1]),a=Math.min(f[4],f[5]),b=Math.max(f[4],f[5]);return h>b?h:a+(b-a)*(Math.min(10,Math.floor(u*11))+1)/12}
@@ -40,7 +40,8 @@ export class Wearer{
   c.my.kick(-mix(.0020*m,.0060,r)*hard);c.mp.kick(-mix(.0013*m,.0046,r)*hard);c.mr.kick(-sg*mix(.0008*m,.0028,r)*hard);if(o)c.rol.kick(.0035*this.gs()*m*(1-.7*this.ads));if(drop>.08){this.vy-=drop*.9;c.pit.kick(-.05*drop)}}
  breath(ef){const q=this.rnd();this.bd=(.82+.36*this.rnd())*(ef<.3&&q<.05?1.8:1)}
  // o: v measured speed, ads, ef effort, held/shake/tug/bs the bite, kick recoil, wp weapon, jolt, live
- step(P,dt,o){const n=Math.max(1,Math.ceil(dt*240-.01)),h=dt/n,c=this.c,N=this.n,ads=this.ads=o.ads,q=1-.72*ads,cs=Math.cos(P.by),sn=Math.sin(P.by);this.ev.length=0;
+ // no time gone by (Safari counts whole milliseconds): the noise divides by the step, so nothing may be worked out
+ step(P,dt,o){if(!(dt>0)){this.ev.length=0;return this.o}const n=Math.max(1,Math.ceil(dt*240-.01)),h=dt/n,c=this.c,N=this.n,ads=this.ads=o.ads,q=1-.72*ads,cs=Math.cos(P.by),sn=Math.sin(P.by);this.ev.length=0;
   if(this.y==null){this.sup=this.sf=this.foot(P.x,P.z);this.y=this.sup+P.eye;this.vy=0;this.bs=P.by;this.feet=P.by;this.st=Math.floor(P.ph+.12);this.fy=P.fy;this.ld=P.land;this.kk=o.kick;this.jk=o.jolt}
   if(Math.abs(P.fy-this.fy)>1){const d=P.fy-this.fy;this.y+=d;this.sup+=d;this.sf+=d}this.fy=P.fy;
   // things others did to the body since the last picture

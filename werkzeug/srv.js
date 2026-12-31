@@ -1,0 +1,4 @@
+const http=require('http'),fs=require('fs'),path=require('path');const root=process.argv[2],port=+process.argv[3];
+const T={html:'text/html',js:'text/javascript',json:'application/json',jpg:'image/jpeg',webp:'image/webp',mp3:'audio/mpeg',bin:'application/octet-stream',woff2:'font/woff2',css:'text/css',mp4:'video/mp4'};
+const px=fs.readFileSync('/tmp/claude-0/s/960392562722/scratchpad/tools/ph.jpg');
+http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p=='/')p='/index.html';const f=path.join(root,p);fs.readFile(f,(e,b)=>{if(e){if(p.endsWith('.jpg')){r.writeHead(200,{'content-type':'image/jpeg'});return r.end(px)}r.writeHead(404);return r.end()}if(p=='/lade.js')b=Buffer.from(b.toString().replace('T0<90000','T0<800'));r.writeHead(200,{'content-type':T[p.split('.').pop()]||'application/octet-stream','cache-control':'no-store'});r.end(b)})}).listen(port);

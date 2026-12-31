@@ -17,8 +17,10 @@ const ARMOR=two([['head',[0,1.605,.0],[.158,.170,.178],.72,12,0,(x,y,z)=>z>.10&&
  ['uarmL',[.248,1.325,-.025],[.118,.088,.128],.62],['uarmL',[.262,1.235,-.030],[.100,.085,.108],.5,12,'farmL'],['farmL',[.345,.985,.010],[.072,.118,.074],.45,12,'handL'],['farmL',[.300,1.085,-.040],[.062,.058,.062],.7],['handL',[.402,.835,.062],[.040,.058,.052],.5,12,'fingL'],
  ['thighL',[.118,.745,.012],[.118,.165,.128],.45,12,'shinL'],['shinL',[.148,.490,.050],[.074,.080,.070],.6],['shinL',[.160,.290,-.018],[.084,.165,.102],.42,12,'footL'],['footL',[.182,.055,.020],[.078,.080,.165],.4]]);
 export function outfits(R){return R.kit??={1:[1,2].map(l=>shells(R,HOOD,l)),2:[1,2].map(l=>shells(R,ARMOR,l))}}
+// the mouth follows the loudness of the voice (vol), or moves by itself while he talks; now and then he blinks
+export const mund=e=>{let bl=1+Math.random()*4;e.jaw=0;const s=e.t;return(dt,t)=>{const m=e.talk>0?Math.max(0,.012+.09*Math.abs(Math.sin(t*8.7+s))*(.55+.45*Math.sin(t*3.3+s*3))):(e.mouth||0),v=e.vol!=null&&e.talk>0;e.jaw=sm(e.jaw,v?.012+.105*e.vol*(.8+.2*Math.sin(t*7+s)):m,v?26:18,dt);if((bl-=dt>1?0:dt)<-.11)bl=1.8+Math.random()*4;e.u.uBl.value=bl<0&&!(e.u.uInf.value>.5)?1:0}};
 // kit 1: researcher, 2: guard, 3: one of our own
-export function person(R,kit,scale=1){const c=new Guard(R,scale);c.kind='npc';c.free=1;c.u.uKit.value=kit;c.u.uVar.value.z=0;if(kit<3){const g=outfits(R)[kit];c.lod=i=>{c.mesh.geometry=g[i>1?1:0]};c.lod(0)}c.nogun=1;const up=c.update.bind(c);c.update=(dt,t)=>{up(dt,t);if(c.nogun)c.B[c.R.m.b.length-1].makeScale(0,0,0)};return c}
+export function person(R,kit,scale=1,dok){const w=kit==2&&R.wache,d=kit==1&&dok;if(w)R=w;if(d){R=d;kit=3}const c=new Guard(R,scale);c.kind='npc';c.free=1;c.u.uKit.value=kit;c.u.uVar.value.z=0;if(w){c.ab=.09;c.br=1.45}else if(d){const m=mund(c);c.mund=(dt,t)=>{if(c.talk>0)c.talk-=dt;m(dt,t)};c.dok=1}else if(kit<3){const g=outfits(R)[kit];c.lod=i=>{c.mesh.geometry=g[i>1?1:0]};c.lod(0)}c.nogun=1;const up=c.update.bind(c);c.update=(dt,t)=>{if(w&&c.gt)c.gt.sw=.135;up(dt,t);if(c.nogun)c.B[c.R.m.b.length-1].makeScale(0,0,0)};return c}
 // ---------- poses: local rotations in degrees around the axes of the standing body. y: height of the hips
 export const POSE={
  stand:{y:.92,spine:[4,0,0],chest:[8,0,0],uarmL:[4,0,10],uarmR:[4,0,-10],farmL:[-14,0,0],farmR:[-14,0,0]},
@@ -26,6 +28,10 @@ export const POSE={
  sit:{y:.13,z:-.05,spine:[20,0,0],chest:[24,0,0],thighL:[-118,0,4],thighR:[-112,0,-6],shinL:[128,0,0],shinR:[120,0,0],footL:[-8,0,0],footR:[-8,0,0],uarmL:[-62,0,-16],uarmR:[-58,0,18],farmL:[-34,0,-22],farmR:[-40,0,24]},
  chair:{y:.53,z:0,spine:[-6,0,0],chest:[10,0,0],thighL:[-86,0,6],thighR:[-86,0,-6],shinL:[84,0,0],shinR:[80,0,0],uarmL:[-22,0,8],uarmR:[-22,0,-8],farmL:[-58,0,-6],farmR:[-58,0,6]},
  kneel:{y:.44,z:0,spine:[14,0,0],chest:[26,0,0],thighL:[-52,0,6],thighR:[-58,0,-6],shinL:[138,0,0],shinR:[142,0,0],footL:[44,0,0],footR:[44,0,0],uarmL:[-30,0,4],uarmR:[-30,0,-4],farmL:[-84,0,-22],farmR:[-84,0,22]},
+ // the patient of the scan stands and lies on his own measures
+ stehen:{y:.92,spine:[4,0,0],chest:[8,0,0],uarmL:[4,0,-2],uarmR:[4,0,2],farmL:[-14,0,0],farmR:[-14,0,0]},
+ lehnen:{y:.915,z:0,spine:[12,0,3],chest:[14,0,0],uarmL:[-10,0,4],uarmR:[8,0,0],farmL:[-20,0,0],farmR:[-12,0,0],thighL:[-6,0,0],shinL:[10,0,0]},
+ liegen:{y:1.053,r:[-90,0,0],uarmL:[17,0,-8],uarmR:[17,0,8],farmL:[4,0,0],farmR:[4,0,0]},
  lie:{y:.96,r:[-90,0,0],spine:[0,0,0],uarmL:[0,0,-6],uarmR:[0,0,6],farmL:[-6,0,0],farmR:[-6,0,0]},
  bars:{y:.90,spine:[8,0,0],chest:[4,0,0],thighL:[-8,0,2],shinL:[14,0,0],uarmL:[-70,0,4],uarmR:[-84,0,-4],farmL:[-42,0,-8],farmR:[-34,0,8]},
  float:{y:.92,spine:[10,0,0],chest:[12,0,0],thighL:[-26,0,5],thighR:[-14,0,-5],shinL:[42,0,0],shinR:[30,0,0],footL:[30,0,0],footR:[34,0,0],uarmL:[-8,0,9],uarmR:[4,0,-11],farmL:[-26,0,-14],farmR:[-18,0,10]},
@@ -45,9 +51,48 @@ export class Still extends Crawler{
   for(let b=0;b<nb;b++){const n=B[b].n,p=P[n]||[0,0,0];let x=p[0],y=p[1],z=p[2];const k=this.rest*(this.rx>0?.15:1);if(n=='chest'){x+=2.2*Math.sin(time*1.7+a)+k*4*w(.8,1)+th*14*w(17,2);y+=k*5*w(.6,3)+th*10*w(13,4)+this.hy*9}if(n=='spine'){x+=k*3*w(.5,7)-th*16*Math.max(0,w(9,5));y+=th*8*w(11,1)}
    if(/arm|hand|thigh|shin/.test(n)){x+=k*4*w(.9,b)+th*16*w(15,b*1.7);z+=k*2*w(.7,b*2)+th*9*w(12,b)}if(/fing/.test(n))x+=(k*18+th*40)*w(3.1+th*9,b)+(P.grip||0);if(n=='jaw'){this.Lq[b].setFromEuler(E.set(Math.min(this.jaw,.95),0,0));continue}
    if(b==0){if(P.r){x+=P.r[0];y+=P.r[1]}x+=th*4*w(14,9)}Q.setFromEuler(E.set(x*R_,y*R_,z*R_,'XYZ'));dt>1?this.Lq[b].copy(Q):this.Lq[b].slerp(Q,g+(th>0?.4:0))}
-  this.root.lerp(V1.set(0,P.y+.004*Math.sin(time*1.7+a)+(this.fl?.05*Math.sin(time*.7+a):0),P.z||0),dt>1?1:g);this.fk(0,this.aim?1:0);
-  this.mesh.position.copy(this.pos);this.mesh.rotation.set(0,this.yaw,0);this.mesh.updateMatrixWorld(true);this.arms?.(this,dt);this.skin()}
+  this.root.lerp(V1.set(0,P.y+.004*Math.sin(time*1.7+a)+(this.fl?.05*Math.sin(time*.7+a):0),P.z||0),dt>1?1:g);this.mot?.(dt,time);{const r=this.hr||0,p=this.hpt;this.hr=r+(this.tl?.[1]||0);this.hpt=p+(this.tl?.[0]||0);this.fk(0,this.aim?1:0);this.hr=r;this.hpt=p}
+  this.mesh.position.copy(this.pos);this.mesh.rotation.set(0,this.yaw,0);this.mesh.updateMatrixWorld(true);this.arms?.(this,dt);this.skin();for(const g of this.grf||[])g(time)}
+ // what the serum has made of this one. st: length and girth per bone, cut: gone, tw: bent, lump: growths [x,y,z,r] on the body at rest, ti: colour of the skin, tl: how the head hangs, gr: what has grown where it does not belong
+ mutate(m){for(const n in m.st||{}){const[a,b,to]=m.st[n];this.stretch(n,to||NEXT[n.replace(/[LR]$/,'')]?.replace('*',n.slice(-1)),a,b)}
+  for(const n of m.cut||[])this.stretch(n,0,.03,.03);
+  if(m.tw){const p=this.to={...this.to};for(const n in m.tw)p[n]=(p[n]||[0,0,0]).map((v,i)=>v+m.tw[n][i])}
+  (m.lump||[]).forEach((v,i)=>this.u.uMu.value[i].set(...v));if(m.ti)this.u.uTi.value.set(...m.ti);if(m.tl)this.tl=m.tl.map(v=>v*R_);if(m.rib)this.rib=m.rib;this.grf=(m.gr||[]).map(g=>graft(this,g));return this}
 }
+const NEXT={uarm:'farm*',farm:'hand*',hand:'fing*',thigh:'shin*',shin:'foot*',neck:'head'};
+// a second head, an arm too many: the same flesh once more, only the part of it, hung on another bone
+function graft(e,{part,root,on,at,rot,s=1,tw=0}){const R=e.R,key=part.join(),set=new Set(part.map(n=>e.id[n])),C=R.cutg??={};
+ if(!C[key]){const g=R.gs[Math.min(1,R.gs.length-1)],a=g.attributes,ix=g.index.array,I=[],ok=i=>{const k=a.ak.array[i];if(k>.5&&k<1.5||k>14.5&&k<15.5||k>16.5)return 0;let w=0,t=0;for(let q=0;q<4;q++){const v=a.aw.array[i*4+q];t+=v;if(set.has(a.aj.array[i*4+q]))w+=v}return w>t*.45};for(let i=0;i<ix.length;i+=3)if(ok(ix[i])&&ok(ix[i+1])&&ok(ix[i+2]))I.push(ix[i],ix[i+1],ix[i+2]);const q=C[key]=new T.BufferGeometry;for(const n in a)q.setAttribute(n,a[n]);q.setIndex(new T.BufferAttribute(new Uint32Array(I),1))}
+ const B=e.B.map(()=>new T.Matrix4),o0=e.mesh.material,m=new T.ShaderMaterial({glslVersion:T.GLSL3,vertexShader:o0.vertexShader,fragmentShader:o0.fragmentShader,defines:{...o0.defines},uniforms:{...e.u,uB:{value:B},uMu:{value:e.u.uMu.value.map(()=>new T.Vector4(0,0,0,0))}},side:T.DoubleSide,alphaToCoverage:o0.alphaToCoverage});const o=new T.Mesh(C[key],m);o.frustumCulled=false;o.layers.set(1);e.mesh.add(o);(e.kids??=[]).push(o);
+ const L=new T.Matrix4,q=new T.Quaternion,sc=V(s,s,s),p=V(...at),X=new T.Matrix4,I=new T.Matrix4,ir=e.id[root],io=e.id[on],nb=R.m.b.length;
+ return t=>{const w=tw*(Math.sin(t*1.3+e.nz)+.5*Math.sin(t*3.7+e.nz*2)+(e.thr||0)*3*Math.sin(t*17));q.setFromEuler(E.set((rot[0]+w)*R_,(rot[1]+w*.6)*R_,rot[2]*R_));L.compose(p,q,sc);X.multiplyMatrices(e.W[io],L);I.copy(e.W[ir]).invert();const Y=M1.multiplyMatrices(X,I);for(let b=0;b<nb;b++)set.has(b)?B[b].multiplyMatrices(Y,e.B[b]):B[b].multiplyMatrices(X,e.BI[ir])}}
+const HD=['neck','head','jaw'],ARM=s=>['uarm','farm','hand','fing'].map(n=>n+s);
+// twelve cells, twelve failures of the same serum. No two alike, none much larger than a man
+export const MUT=[
+ // 1: both hands gone, the arms end in swollen clubs
+ {s:.95,cut:['handL','fingL','handR','fingR'],st:{farmL:[.78,1.25],farmR:[1.05,.8]},lump:[[.40,.86,.04,.13],[-.40,.86,.04,.10],[.02,1.33,-.13,.15],[.09,1.62,.03,.075]],ti:[.1,-.25,-.25],tl:[14,24]},
+ // 2: skull blown up on one side, neck too thin for it
+ {s:.90,st:{head:[1.22,1.34],jaw:[1.1,1.25],neck:[1.5,.62],handR:[.6,.7],fingR:[.45,.6]},lump:[[.085,1.67,-.02,.12],[-.05,1.72,-.05,.09],[-.06,1.60,.09,.05]],ti:[-.1,-.15,.05],tl:[22,-34]},
+ // 3: one arm down to the shin, the other a stump at the elbow
+ {s:1.10,cut:['farmR','handR','fingR'],st:{uarmL:[1.5,.8],farmL:[1.75,.72],handL:[1.7,.8],fingL:[2.1,.7],uarmR:[.8,1.15]},lump:[[-.29,1.10,-.03,.12],[.13,1.36,-.08,.14],[-.05,1.2,.10,.08]],tl:[8,30],tw:{chest:[6,0,-14]}},
+ // 4: a second head out of the shoulder
+ {s:1.0,st:{uarmL:[1.2,.85],farmL:[1.3,.8],handL:[1.2,1],fingL:[1.6,.8]},cut:['handR','fingR'],lump:[[.13,1.40,-.03,.13],[-.40,.86,.04,.10],[0,1.36,-.13,.13]],gr:[{part:HD,root:'neck',on:'chest',at:[.115,.17,-.01],rot:[28,38,-46],s:.80,tw:7}],tl:[6,24],ti:[.08,-.1,-.1]},
+ // 5: shrunken head on a body that went on growing
+ {s:1.08,st:{head:[.76,.74],jaw:[.8,.8],neck:[1.9,.7],handL:[1.5,1.5],fingL:[1.3,1.5],handR:[.5,.8],fingR:[.3,.7]},rib:[.22,.30],lump:[[0,1.32,-.14,.18],[.17,1.38,-.04,.10],[-.12,1.12,.10,.10]],ti:[-.2,-.1,-.1],tl:[26,-14]},
+ // 6: hands on backwards, fingers like twigs, the back open into a hump
+ {s:.92,st:{fingL:[2.6,.55],fingR:[2.3,.5],handL:[1.2,.7],handR:[1.2,.7]},tw:{handL:[-95,0,30],handR:[-80,0,-40],fingL:[-50,0,0],fingR:[-60,0,0],chest:[16,0,0]},lump:[[.05,1.36,-.14,.20],[-.08,1.22,-.14,.13],[.05,1.66,-.08,.07]],tl:[-10,-38]},
+ // 7: at the bars. One stump, one hand far too large
+ {s:1.06,cut:['handL','fingL'],st:{handR:[1.7,1.75],fingR:[1.9,1.6],farmR:[1.3,1.2],farmL:[.8,.9],neck:[1.8,.8]},lump:[[.40,.86,.04,.095],[-.35,.98,.0,.11],[.06,1.61,.10,.07],[-.13,1.37,-.05,.13]],tl:[0,32],ti:[.05,-.2,-.2]},
+ // 8: a third arm from the ribs, it does not obey
+ {s:.98,cut:['fingR'],st:{handR:[.7,.8],head:[1.05,.88]},gr:[{part:ARM('L'),root:'uarmL',on:'chest',at:[.10,-.02,.05],rot:[-50,10,38],s:.74,tw:12},{part:ARM('R'),root:'uarmR',on:'spine',at:[-.10,.04,.04],rot:[-20,-30,-60],s:.45,tw:18}],lump:[[.13,1.18,.03,.11],[-.12,1.10,.03,.10],[-.07,1.65,.05,.06]],tl:[18,20]},
+ // 9: neck like a hose, no lower face left to close
+ {s:1.12,st:{neck:[3.1,.60],jaw:[1.75,1.05],head:[1.05,.86],uarmR:[.7,.8],farmR:[.55,.8],handR:[.6,.7],fingR:[.5,.6],farmL:[1.5,.75]},lump:[[.03,1.37,-.09,.14],[-.17,1.36,-.03,.10]],tl:[20,42],ti:[-.15,-.2,-.05]},
+ // 10: everything has slipped to one side
+ {s:.88,st:{uarmL:[1.35,1.5],farmL:[1.25,1.7],handL:[1.3,1.6],fingL:[1.2,1.5],uarmR:[.75,.62],farmR:[.62,.6]},cut:['handR','fingR'],lump:[[.20,1.33,-.04,.17],[.34,1.02,-.03,.12],[.05,1.33,-.13,.15],[.07,1.60,.08,.07],[-.40,.86,.04,.07]],tw:{spine:[0,0,-14],chest:[6,0,-10]},tl:[8,-30],ti:[.12,-.28,-.28]},
+ // 11: at the bars. Fingers fallen off, two faces that breathe in turn
+ {s:1.02,cut:['fingL','fingR'],st:{handL:[.85,1.1],handR:[.75,.9],neck:[1.5,.9]},gr:[{part:['head','jaw'],root:'head',on:'head',at:[-.085,-.015,.012],rot:[10,-62,16],s:.86,tw:5}],lump:[[.42,.79,.07,.075],[-.42,.79,.07,.065],[.0,1.38,-.12,.15],[.12,1.2,.08,.08]],tl:[2,16],ti:[.05,-.12,-.12]},
+ // 12: stood like a man for the longest time. The face has grown shut
+ {s:1.04,cut:['handL','fingL'],st:{farmL:[.9,.8],farmR:[1.5,.8],handR:[1.5,.9],fingR:[2.3,.65],head:[1.16,.92],thighR:[1,.8]},lump:[[.025,1.63,.10,.085],[-.035,1.58,.11,.07],[.40,.86,.04,.10],[-.06,1.70,.03,.07],[.10,1.36,-.10,.14]],tl:[14,-26],ti:[-.05,-.2,-.15]}];
 const V1=V();
 // a pose cast into plain triangles, for the many behind glass
 export function cast(R,pose,lod,morph=.6){const c=new Still(R,1,pose,0);c.morph(morph);c.aim=1;c.hpt=.45;c.hr=.2;c.head=()=>{};c.update(9,1);c.mesh.material.dispose();const s=R.gs[Math.min(lod,R.gs.length-1)],a=s.attributes,map=new Map,P=[],N=[],K=[],I=[],M=new T.Matrix4,v=V(),n=V(),t=V(),e=V();
