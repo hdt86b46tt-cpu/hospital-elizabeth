@@ -14,14 +14,24 @@ const hs=(x,y)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263);h=Math.
 export const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g);return mix(mix(hs(i,j),hs(i+1,j),u),mix(hs(i,j+1),hs(i+1,j+1),u),v)};
 export const fbm=(x,y,n=4)=>{let s=0,a=.5,q=0;for(let i=0;i<n;i++){s+=a*noise(x,y);q+=a;x=x*2.03+17.1;y=y*2.03+9.7;a*=.5}return s/q};
 // ---------- shared numbers of all materials
-export const U={uT:{value:0},uCW:{value:new T.Matrix4},uFoot:{value:[0,1,2].map(()=>new T.Vector4(0,-99,0,0))},uWind:{value:1},uDap:{value:0},uFog:{value:new T.Vector4(.012,.05,.22,0)},uFogC:{value:new T.Color(.35,.42,.36)},uFogS:{value:new T.Color(1.2,.85,.45)},uSunD:{value:V(.5,.6,.3).normalize()},uWet:{value:0}};
+export const U={uT:{value:0},uCW:{value:new T.Matrix4},uFoot:{value:[0,1,2].map(()=>new T.Vector4(0,-99,0,0))},uWind:{value:1},uDap:{value:0},uFog:{value:new T.Vector4(.012,.05,.22,0)},uFogC:{value:new T.Color(.35,.42,.36)},uFogS:{value:new T.Color(1.2,.85,.45)},uSunD:{value:V(.5,.6,.3).normalize()},uWet:{value:0},uLP:{value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))},uLC:{value:Array.from({length:10},()=>V())},uLA:{value:Array.from({length:10},()=>V())},uLB:{value:Array.from({length:10},()=>V())},uSP:{value:Array.from({length:4},()=>new T.Vector4(0,0,0,0))},uSD:{value:Array.from({length:4},()=>new T.Vector4(0,0,-1,.8))},uSC:{value:Array.from({length:4},()=>V())}};
 const LFB=T.ShaderChunk.lights_fragment_begin,DIRC='RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 const LFX=(()=>{const i=LFB.indexOf('directionalLight = directionalLights[ i ];'),j=LFB.indexOf(DIRC,i);return LFB.slice(0,j)+`directLight.color*=k2dap(k2W);
 #ifdef BLATT
 reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.05,1.12,.45)*(.10+.30*max(dot(-geometryNormal,directLight.direction),0.)+.75*pow(max(dot(-geometryViewDir,directLight.direction),0.),4.));
 #endif
-`+LFB.slice(j)})();
+`+LFB.slice(j)+`
+#if defined(LAMPEN)&&defined(RE_Direct)
+{vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),q=k2W+wn*.04;
+for(int i=0;i<10;i++){vec4 p=uLP[i];if(p.w<=0.)continue;if(any(lessThan(q,uLA[i]))||any(greaterThan(q,uLB[i])))continue;vec3 L=p.xyz-k2W;float d2=dot(L,L),t=max(0.,1.-d2*d2/(p.w*p.w*p.w*p.w));if(t<=0.)continue;directLight.color=uLC[i]*t*t/(d2+.05);directLight.direction=normalize((viewMatrix*vec4(L,0.)).xyz);directLight.visible=true;${DIRC}
+reflectedLight.indirectDiffuse+=directLight.color*diffuseColor.rgb*.035;}
+for(int i=0;i<4;i++){vec4 p=uSP[i];if(p.w<=0.)continue;vec3 L=p.xyz-k2W;float d=length(L);if(d>p.w)continue;vec4 D=uSD[i];float c=dot(-L/d,D.xyz),k=smoothstep(D.w,mix(D.w,1.,.6),c);if(k<=0.)continue;float t=1.-d/p.w;directLight.color=uSC[i]*k*t*t/(1.+d*d*.012);directLight.direction=normalize((viewMatrix*vec4(L,0.)).xyz);directLight.visible=true;${DIRC}}}
+#endif
+`})();
 const PF=`uniform float uT,uDap,uWet;uniform mat4 uCW;uniform vec4 uFog;uniform vec3 uFogC,uFogS,uSunD;
+#ifdef LAMPEN
+uniform vec4 uLP[10],uSP[4],uSD[4];uniform vec3 uLC[10],uLA[10],uLB[10],uSC[4];
+#endif
 float k2h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float k2n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(k2h(i),k2h(i+vec2(1,0)),f.x),mix(k2h(i+vec2(0,1)),k2h(i+1.),f.x),f.y);}
 // light through leaves that are not drawn: moving spots
@@ -30,7 +40,7 @@ float k2dap(vec3 w){if(uDap<=0.)return 1.;vec2 p=w.xz-uSunD.xz/max(uSunD.y,.2)*w
 const FOGF=`{float d=length(vViewPosition);vec3 rd=normalize((uCW*vec4(-vViewPosition,0.)).xyz);float y0=uCW[3].y-uFog.w,y1=k2W.y-uFog.w,k=uFog.z,dy=y1-y0;float h=abs(dy)<.05?exp(-k*max(y0,0.)):(exp(-k*max(min(y0,y1),0.))-exp(-k*max(max(y0,y1),0.)))/(k*abs(dy)+.02);
 float f=1.-exp(-d*uFog.x-d*uFog.y*clamp(h,0.,1.)*.4);float s=pow(max(dot(rd,uSunD),0.),5.);gl_FragColor.rgb=mix(gl_FragColor.rgb,uFogC+uFogS*s,clamp(f,0.,1.));}`;
 // M: a material of three.js that knows our fog, the spots of light, the wind and who walks through it
-export function M(o={},x={}){const{wind=0,leaf=0,vert='',vpars='',frag='',fpars='',lambert=0,fogless=0,uni={},key='',norm=''}=x,m=new(lambert?T.MeshLambertMaterial:T.MeshStandardMaterial)(o);if(leaf)(m.defines??={}).BLATT='';
+export function M(o={},x={}){const{wind=0,leaf=0,vert='',vpars='',frag='',fpars='',lambert=0,fogless=0,uni={},key='',norm='',lamp=0}=x,m=new(lambert?T.MeshLambertMaterial:T.MeshStandardMaterial)(o);if(leaf)(m.defines??={}).BLATT='';if(lamp)(m.defines??={}).LAMPEN='';
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,uni);
   s.vertexShader='uniform float uT,uWind;uniform vec4 uFoot[3];varying vec3 k2P;\n'+vpars+'\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 k2P=position;
@@ -46,7 +56,10 @@ for(int i=0;i<3;i++){vec2 d=o.xz-uFoot[i].xy;float r=dot(d,d),k=exp(-r*1.6)*uFoo
 transformed+=(w*I)/max(dot(I[1],I[1]),1e-3);}`:''}
 ${vert}`);
   s.fragmentShader=PF+'varying vec3 k2P;\n'+fpars+'\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',LFX).replace('#include <normal_fragment_begin>',leaf?T.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'):'#include <normal_fragment_begin>').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec3 k2W=(uCW*vec4(-vViewPosition,1.)).xyz;').replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+norm).replace('#include <color_fragment>','#include <color_fragment>\n'+frag).replace('#include <fog_fragment>',fogless?'':FOGF)};
- m.customProgramCacheKey=()=>[wind,leaf,vert,frag,fpars,vpars,fogless,norm,key].join('|');return m}
+ m.customProgramCacheKey=()=>[wind,leaf,vert,frag,fpars,vpars,fogless,norm,key,lamp].join('|');return m}
+// lamps with a room of their own: light never comes through a wall. {p,c,k,r,a,b,on}
+const INF=V(1e5,1e5,1e5),NIN=V(-1e5,-1e5,-1e5);export function lampen(L,at){const q=L.filter(l=>l.on!==0&&(l.k??1)>0).map(l=>[(l.p.distanceTo(at)-(l.vor||0))/(l.r||8),l]).sort((a,b)=>a[0]-b[0]);for(let i=0;i<10;i++){const l=q[i]?.[1];if(!l||q[i][0]>6){U.uLP.value[i].w=0;continue}U.uLP.value[i].set(l.p.x,l.p.y,l.p.z,l.r||8);U.uLC.value[i].set(...l.c).multiplyScalar(l.k??1);U.uLA.value[i].copy(l.a||NIN);U.uLB.value[i].copy(l.b||INF)}}
+export function strahl(i,p,d,r=0,cos=.85,c=[1,1,1],k=1){U.uSP.value[i].set(p?.x||0,p?.y||0,p?.z||0,r);if(!r)return;U.uSD.value[i].set(d.x,d.y,d.z,cos);U.uSC.value[i].set(...c).multiplyScalar(k)}
 // shadow of swaying leaves: the same wind, and holes where the leaf has holes
 export function depthOf(m,x={}){const d=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:m.side});return d}
 // ---------- pictures
@@ -140,11 +153,11 @@ export const card=(o)=>new Promise(r=>{const k=$('#karte');k.className='on'+(o.r
 // ---------- sound: the old box plus the new noises
 export const snd=new Sound;const SP={},L2={};
 export async function sound(){if(snd.k2)return;snd.k2=1;await snd.start();const x=snd.x,g=async n=>{try{return await x.decodeAudioData(await(await fetch('k2/snd/'+n+'.mp3')).arrayBuffer())}catch(e){console.warn(n,e)}};snd.rv&&snd.rv.g.gain.setValueAtTime(0,x.currentTime);
- const[a,b]=await Promise.all([fetch('k2/snd/k2.json').then(r=>r.json()),g('k2')]);snd.b.k2=b;Object.assign(SP,a);try{const v=await(await fetch('k2/snd/worte.json')).json();snd.b.worte=await g('worte');for(const k in v)SP[k]=[...v[k],'worte']}catch(e){console.warn(e)}
+ const[a,b]=await Promise.all([fetch('k2/snd/k2.json').then(r=>r.json()),g('k2')]);snd.b.k2=b;Object.assign(SP,a);try{const v=await(await fetch('k2/snd/worte.json')).json();snd.b.worte=await g('worte');for(const k in v){SP[k]=[v[k][0],v[k][1],'worte'];TX[k]=v[k][2]}}catch(e){console.warn(e)}
  for(const n of['urwald','bach','zikade','m_leer','a_leer','a_niedrig','a_hoch']){const q=await g(n);if(!q)continue;const s=x.createBufferSource(),v=x.createGain(),f=x.createBiquadFilter();s.buffer=q;s.loop=true;s.loopStart=.05;s.loopEnd=q.duration-.06;v.gain.value=0;f.type='lowpass';f.frequency.value=16000;let p=null;s.connect(f).connect(v);if(n=='bach'){p=x.createPanner();p.panningModel='equalpower';p.refDistance=3;p.rolloffFactor=1.4;v.connect(p).connect(snd.dry)}else v.connect(snd.dry);s.start();L2[n]={s,v,f,p}}}
 export const bed=(n,g,{rate,lp,pos,t=.25}={})=>{const l=L2[n];if(!l)return;const c=snd.x.currentTime;l.v.gain.setTargetAtTime(g,c,t);if(rate)l.s.playbackRate.setTargetAtTime(rate,c,.06);if(lp)l.f.frequency.setTargetAtTime(lp,c,.1);if(pos&&l.p){l.p.positionX.value=pos[0];l.p.positionY.value=pos[1];l.p.positionZ.value=pos[2]}};
 export const pl=(n,g=1,o={})=>{const z=SP[n];if(!z)return snd.play(n,g,o);if(!snd.x||!snd.b[z[2]||'k2'])return;const x=snd.x,s=x.createBufferSource(),v=x.createGain();s.buffer=snd.b[z[2]||'k2'];s.playbackRate.value=o.rate||1;v.gain.value=g;let e=v;s.connect(v);if(o.lp){const f=x.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;e.connect(f);e=f}if(o.pos){const p=x.createPanner();p.panningModel='HRTF';p.refDistance=o.ref||2.2;p.rolloffFactor=1;p.positionX.value=o.pos[0];p.positionY.value=o.pos[1];p.positionZ.value=o.pos[2];e.connect(p).connect(snd.dry)}else e.connect(snd.dry);if(o.wet){const w=x.createGain();w.gain.value=o.wet;e.connect(w).connect(snd.send)}s.start(0,z[0]+(o.at||0),(o.len||z[1])-(o.at||0));return s};
-export const dur=n=>SP[n]?.[1]||0;
+export const TX={};export const dur=n=>SP[n]?.[1]||0;
 export const ear=(p,yaw,pitch=0)=>{const x=snd.x;if(!x)return;const L=x.listener,f=[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];if(L.positionX){L.positionX.value=p.x;L.positionY.value=p.y;L.positionZ.value=p.z;L.forwardX.value=f[0];L.forwardY.value=f[1];L.forwardZ.value=f[2];L.upY.value=1;L.upX.value=L.upZ.value=0}else{L.setPosition(p.x,p.y,p.z);L.setOrientation(...f,0,1,0)}};
 export const dull=(k)=>{if(snd.ear)snd.ear.frequency.setTargetAtTime(mix(11500,420,k),snd.x.currentTime,.25)};
 // music made of a few slow voices: tension 0..1 drives a low pulse, strings and a heartbeat. calm: warm chord
