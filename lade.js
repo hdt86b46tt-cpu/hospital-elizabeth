@@ -24,9 +24,11 @@ async function load(u){for(let n=0;;n++){let c=0;try{const r=await raw(u);if(!r.
 // ahead of time, six at once, but never more than 45 MB waiting in memory
 function pump(){while(open&&run<6&&held<(KL?16e6:45e6)&&Q.length){const u=Q.shift();if(P[u])continue;run++;const s=S[u];held+=s;const p=P[u]=load(u);p.ahead=s;p.catch(()=>{}).finally(()=>{run--;pump()})}}
 const take=u=>{const p=P[u]??=load(u);if(p.ahead){held-=p.ahead;p.ahead=0;pump()}delete S[u];return p.then(b=>{delete P[u];return{ok:true,status:200,arrayBuffer:async()=>b,json:async()=>JSON.parse(new TextDecoder().decode(b)),blob:async()=>new Blob([b],{type:type(u)})}})};
+// what is fetched later, during the game, may be packed as well
+const spaet=async u=>{for(let n=0;;n++)try{const r=await raw(u);if(!r.ok)throw Error(u+' '+r.status);const b=await r.arrayBuffer(),h=new Uint8Array(b,0,2),z=h[0]==31&&h[1]==139?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():b;return{ok:true,status:200,arrayBuffer:async()=>z}}catch(e){if(n>2)throw e;await new Promise(q=>setTimeout(q,600*2**n))}};
 export async function list(touch){if(tot){const g=$('#go');say('Der Speicher von deinem Handy hat nicht gereicht. Schließ andere Apps und Tabs und tippe dann auf Laden.');if(g){const t=g.textContent;g.textContent='Laden';g.hidden=false;await new Promise(r=>g.onclick=r);g.onclick=null;g.textContent=t;g.hidden=true;say('Lade')}}
  try{const r=await raw('data/groessen.json');if(r.ok){const j=await r.json();K=touch?j.klein:{};Q=(touch?j.touch:j.pc).map(([u,n])=>{S[u]=n;all+=n;return u})}}catch{}
- globalThis.fetch=(u,o)=>typeof u!='string'||o?raw(u,o):K[u]?piece(u):u in S?take(u):raw(u,o);pump()}
+ globalThis.fetch=(u,o)=>typeof u!='string'||o?raw(u,o):K[u]?piece(u):u in S?take(u):u.endsWith('.bin')?spaet(u):raw(u,o);pump()}
 // textures that a tablet would shrink anyway come in the small size, all in one file
 let pack=null;const piece=async u=>{const[o,n]=K[u],b=await(await(pack??=take('tex/klein.bin'))).arrayBuffer(),c=b.slice(o,o+n);return{ok:true,status:200,arrayBuffer:async()=>c,blob:async()=>new Blob([c],{type:type(u)})}};
 export function done(){part('dl',1);for(const k in F)F[k]=1;draw();open=0;Q=[];pack=null;K={}}
