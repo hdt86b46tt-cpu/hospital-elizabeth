@@ -220,7 +220,7 @@ quest.lift=function(dt,t){const f=this.lf;for(const n of['F0','F1','J0','J1','I0
  if(f.st==3){f.t+=dt;const u=f.t,s=Math.min(1,u*2)*Math.min(1,Math.max(0,(6.4-u)*2));snd.lift(s);cam.sh=s;if((f.n=(f.n||0)-dt)<0){f.n=.5+Math.random()*1.3;P.land=Math.max(P.land,.10+Math.random()*.16);if(Math.random()<.4)snd.play('creak',.3,{rate:.45,wet:1})}
   if(u>3&&!f.mv){f.mv=1;const a=CAB[f.at].d,b=CAB[f.to].d;P.x+=b[0]-a[0];P.z+=b[2]-a[2];P.fy+=b[1]-a[1];P.vx=P.vz=0;snap=1;P.land=.55;game.jolt=.25;snd.play('slam',.35,{rate:.6,wet:1.3})}
   if(u>6.4){f.at=f.to;f.st=1;cam.sh=0;snd.lift(0);P.land=.45;snd.play('beep',.6,{wet:1});if(f.at==2)plot.lab?.arrive();if(f.at==1&&!this.up){this.up=1;setTimeout(()=>{say('Oberes Stockwerk. Hier waren die Patienten.',4200);plot.goal()},1200)}}}};
-function say(t,ms=5200){GD?.still(ms/1000+5);const e=$('#msg');e.textContent=t;e.className='on';clearTimeout(say.t);say.t=setTimeout(()=>e.className='',ms)}
+function say(t,ms=5200){GD?.still(ms/1000+5);const l=snd.sagt?.(t);if(l)ms=Math.max(ms,l*1000+500);const e=$('#msg');e.textContent=t;e.className='on';clearTimeout(say.t);say.t=setTimeout(()=>e.className='',ms)}
 const LK={};for(const n of['A0','A1','G','T','AS']){const d=door[n];if(d)LK[n]=V3(d.x+Math.cos(d.c0)*d.w*.62,d.y+1.05,d.z-Math.sin(d.c0)*d.w*.62)}
 // the long weapons hang and lie in the armoury until someone takes them
 const rack=[0,1].map(w=>{const g=rifle.show(w,PROBE.G.t);g.position.copy(w?V3(-4.66,1.062,-1.62):V3(-4.900,1.62,-1.42));g.rotation.order='YXZ';g.rotation.set(0,w?Math.PI*.98:0,w?0:0);for(const m of g.children)m.material.uniforms.uAmb=PROBE.G.k;ROOMG.G.add(g);g.updateMatrixWorld(true);return g});
