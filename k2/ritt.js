@@ -11,20 +11,22 @@ export function karte(W){let c=$('#mini');if(!c){c=document.createElement('canva
 // ---------- the horde: everyone has a place on and beside the road, and only one aim
 export class Horde{
  constructor(scn,W,res){this.W=W;this.n=Q>1?24:Q?36:64;this.s=new Schar(scn,res,this.n,{v:5.2,frag:FR.replace('ZS','3.3')});this.L=this.s.list;this.reset()}
- reset(){this.an=0;this.t=0;this.sch=0;for(const a of this.L){a.on=0;a.cd=0;a.fall=0;a.ro=0;a.rz=0}this.s.step(0,null)}
- los(bs){this.an=1;this.L.forEach((a,i)=>{const r=Math.random;a.on=1;a.fall=0;a.s=bs+55+r()*120;a.d=17+r()*42;a.w=6.2+r()*2.6;a.v=0;a.ro=a.rz=0;a.seit=(r()-.5)*4;a.far=230})}
+ reset(){this.an=0;this.vorbei=0;this.t=0;this.sch=0;for(const a of this.L){a.on=0;a.cd=0;a.fall=0;a.ro=0;a.rz=0}this.s.step(0,null)}
+ los(bs){this.an=1;this.L.forEach((a,i)=>{const r=Math.random;a.on=1;a.fall=0;a.s=bs+55+r()*120;a.d=17+r()*42;a.w=6.2+r()*2.6;a.v=0;a.ro=a.rz=0;a.seit=(r()-.5)*7;a.far=230})}
  // fin: nobody new comes out of the wood any more
  step(dt,t,F,stoss,fin){if(!this.an){return}const W=this.W,o=W.ort(F.pos.x,F.pos.z);if(!o)return;const bs=o.s,bd=o.d;let nah=99,hint_=99,ro=[];
   for(const a of this.L){if(!a.on)continue;a.cd-=dt;const ds=bs-a.s,x0=a.x,z0=a.z;if(a.fall){a.fall+=dt;a.ro=-Math.min(1.5,a.fall*5);a.v=0;if(a.fall>2.2&&ds>25){a.fall=0;a.ro=0}}
-   else{let vs,vd;const zd=bd+a.seit;if(ds<-4){const l=-ds,ta=l/Math.max(4,F.v+2),no=Math.abs(a.d-zd)/a.w;vd=Math.sign(zd-a.d)*(no>ta*.8?a.w:a.w*.55);vs=-Math.sqrt(Math.max(0,a.w*a.w-vd*vd))*.45;if(Math.abs(a.d-zd)<.6)vd=0}else{vs=a.w*(ds>45?1.22:1);vd=cl(zd-a.d,-1,1)*a.w*.5}a.s+=vs*dt;a.d+=vd*dt;a.v=Math.hypot(vs,vd)}
-   const l=bs-a.s;if(l>75&&!fin){a.s=bs+125+Math.random()*75;a.d=(Math.random()<.78?1:-1)*(26+Math.random()*18);a.w=6.2+Math.random()*2.6;a.fall=0;a.ro=0;a.neu=1}
+   else{let vs,vd;const zd=bd+a.seit;if(ds<-4){const l=-ds,ta=l/Math.max(4,F.v+2),no=Math.abs(a.d-zd)/a.w;vd=Math.sign(zd-a.d)*(no>ta*.8?a.w:a.w*.55);vs=-Math.sqrt(Math.max(0,a.w*a.w-vd*vd))*.45;if(l<13){vd*=.22}else if(Math.abs(a.d-zd)<.6)vd=0}else{vs=a.w*(ds>45?1.22:1);vd=cl(zd-a.d,-1,1)*a.w*.5}a.s+=vs*dt;a.d+=vd*dt;a.v=Math.hypot(vs,vd)}
+   const l=bs-a.s;if(l>75&&!fin){a.s=bs+125+Math.random()*210;a.seit=(Math.random()-.5)*8;a.d=(Math.random()<.78?1:-1)*(26+Math.random()*18);a.w=6.2+Math.random()*2.6;a.fall=0;a.ro=0;a.neu=1}
    if(a.s>HOF+30&&fin){a.s=HOF+30}const q=W.punkt(a.s,a.d);a.x=q.x;a.z=q.z;a.y=W.hq(a.s,a.d);if(!a.neu&&x0!=null&&!a.fall){const dx=a.x-x0,dz=a.z-z0;if(dx*dx+dz*dz>1e-6)a.yaw+=wrap(Math.atan2(dx,dz)-a.yaw)*Math.min(1,dt*9)}else if(a.neu){a.yaw=q.a+(a.d>0?Math.PI/2:-Math.PI/2)+Math.PI;a.neu=0}
-   const D=Math.hypot(a.x-F.pos.x,a.z-F.pos.z);if(!a.fall){nah=Math.min(nah,D);if(l>0)hint_=Math.min(hint_,l);if(D<1.15&&a.cd<0){a.cd=.8;stoss(a,F);if(F.v>5){a.fall=.01;snd.play('fall',.6,{pos:[a.x,a.y,a.z]})}}}if(D<170)ro.push([a.x,a.z])}
+   const D=Math.hypot(a.x-F.pos.x,a.z-F.pos.z);if(!a.fall){nah=Math.min(nah,D);if(l>0)hint_=Math.min(hint_,l);if(D<1.15&&a.cd<0&&t>(this.ruh||0)){a.cd=.8;this.ruh=t+.45;stoss(a,F);if(F.v>2.5){a.fall=.01;snd.play('fall',.6,{pos:[a.x,a.y,a.z]})}}}if(D<170)ro.push([a.x,a.z])}
   // apart from each other
   for(let i=0;i<this.n;i++){const a=this.L[i],b=this.L[(i+1+(G.t*60|0)%(this.n-1))%this.n];const x=a.s-b.s,y=a.d-b.d;if(a.on&&b.on&&x*x+y*y<1){a.d+=(y>=0?1:-1)*.12;a.s+=(x>=0?1:-1)*.12}}
   if((this.sch-=dt)<0){this.sch=.35+Math.random()*.7;const c=this.L.filter(a=>a.on&&Math.hypot(a.x-F.pos.x,a.z-F.pos.z)<60),a=c[Math.random()*c.length|0];if(a){const n=Math.random()<.5;snd.play(n?'growl':'shriek',n?1:.7,{pos:[a.x,a.y+1.5,a.z],rate:.7+Math.random()*.5,wet:.3})}}
   this.nah=nah;this.hinten=hint_;this.ro=ro;this.s.step(dt,cam)}
- aus(){for(const a of this.L)a.on=0;this.an=0;this.s.step(0,null)}}
+ // engine and light are off: they have lost what they were after and run on down the road, until the haze has them
+ zug(dt,P){if(!this.vorbei)return;const W=this.W;let n=0;for(const a of this.L){if(!a.on)continue;if(a.fall){a.fall+=dt;a.v=0;if(a.fall>3){a.fall=0;a.ro=0}n++;continue}const x0=a.x,z0=a.z,zd=cl(a.seit*.7,-3,3),vd=cl(zd-a.d,-1,1)*a.w*.6;a.s+=a.w*.8*dt;a.d+=vd*dt;a.v=a.w*.9;const q=W.punkt(Math.min(a.s,3530),a.d);a.x=q.x;a.z=q.z;a.y=W.hq(Math.min(a.s,3530),a.d);if(x0!=null)a.yaw+=wrap(Math.atan2(a.x-x0,a.z-z0)-a.yaw)*Math.min(1,dt*6);if(a.s>3525||Math.hypot(a.x-P.x,a.z-P.z)>190)a.on=0;else n++}if((this.sch-=dt)<0){this.sch=.5+Math.random();const a=this.L.find(a=>a.on&&Math.random()<.2);if(a)snd.play('growl',.8,{pos:[a.x,a.y+1.5,a.z],rate:.7+Math.random()*.5,wet:.3})}this.s.step(dt,cam);if(!n)this.aus()}
+ aus(){this.vorbei=0;for(const a of this.L)a.on=0;this.an=0;this.s.step(0,null)}}
 // ---------- the view from the saddle
 export const sattel=(F,m,o={})=>{let yo=0,po=0,le=0;const e=new T.Euler,q=new T.Quaternion;const z=()=>{const w=F.yaw+yo,at=m.le.localToWorld(V(0,1.47,.30));e.set(-.16+po+F.nick*.25+(F.slope||0)*.7,w,F.neig*.55,'YXZ');return{p:at,q:q.setFromEuler(e).clone()}};
  const hand=()=>{const A=G.wf.arms;m.vo.updateWorldMatrix(true,false);for(const s of['L','R']){const k=s=='L'?-1:1,at=m.vo.localToWorld(V(k*.325,.158,.082)),d=V(k*.10,-.12,.62).applyAxisAngle(V(0,1,0),F.yaw).normalize(),el=at.clone().addScaledVector(d,.30).add(V(0,-.05,0));A.set(s,at,d,V(0,-1,0).addScaledVector(d,-.25).normalize(),'stange',el)}};

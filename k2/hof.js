@@ -2,7 +2,7 @@
 import{T,V,M,U,Q,S,IN,cl,ss,mix,sm,rng,snd,pl,say,hint,card,cam,$}from'./basis.js';import{merge,box,tube}from'./welt.js';import{weich,zyl}from'./haus.js';import{HOF}from'./strecke.js';import{gitter}from'./gitter.js';
 const L=(o,x={})=>M(o,{...x,lamp:1});
 export const NEU=()=>({w:0,lv:[],hp:[],h:4,m:2,t:3,sh:0,sm:0,st:0,mun:24,ham:0,dm:0,li:0,da:0,ax:0,wm:10});
-const MAXH=[0,90,190,380],KO={w:[[2,0,1],[3,0,2],[0,4,2]],z:[[3,0,1],[4,0,2],[1,5,2]]},NA=['Bretter anbringen','Querbalken verstärken','Mit Blech verkleiden'],ZN=['Zaun bauen','Zaun verstärken','Zaun mit Blech verkleiden'];
+const MAXH=[0,120,280,600],KO={w:[[2,0,1],[3,0,2],[0,4,2]],z:[[3,0,1],[4,0,2],[1,5,2]]},NA=['Bretter anbringen','Querbalken verstärken','Mit Blech verkleiden'],ZN=['Zaun bauen','Zaun verstärken','Zaun mit Blech verkleiden'];
 export function hof(W,scn){
  const o=W.punkt(HOF),X=o.x,Z=o.z,y0=W.hq(HOF,12),F=y0+.26,R=rng(77),H={X,Z,y0,F,slots:[],lampen:[],b:NEU(),w:(u,v,y=0)=>V(X+u,y0+y,Z+v)},B={},MAT={};
  const add=(m,...g)=>{for(const q of g)q.translate(X,0,Z);(B[m]??=[]).push(...g)},f=(n,o,x)=>MAT[n]=L(o,x),kd=(u,v,a,b,y1,k='holz',lo=-1)=>W.box(X+u,Z+v,a/2,b/2,0,y0+lo,y0+y1,k);
