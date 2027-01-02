@@ -1,6 +1,6 @@
 // Chapter two, "Die Flucht": from Elsner's shaft through the jungle to the car, home, and out again over the fence.
 import{T,V,U,PO,IN,S,Q,DBG,Qs,TOUCH,cl,ss,mix,sm,wrap,$,cam,cv,gl,draw,size,resizeStep,adapt,say,sub,goal,hint,kino,card,snd,sound,bed,pl,dur,TX,ear,dull,Music,gong,save as sichern,wipe,Reg,over,walk,endInput,lampen,strahl}from'./basis.js';
-import{Spieler,box,merge}from'./welt.js';import{waffe,setS,sunCol}from'./waffe.js';
+import{Spieler,box,merge}from'./welt.js';import{waffe,setS,sunCol}from'./waffe.js';import{worteLaden}from'./basis.js';
 const rep=x=>{$('#stat').textContent='Lade Kapitel 2';$('#pro').textContent=Math.round(x*100)+' %';$('#bar i').style.width=x*100+'%'};
 export const G={ph:'',mode:'frei',W:null,P:new Spieler,R:new Reg,akt:[],t:0,mu:new Music,an:0,wf:null,ziel:'',ten:0,calm:0,cam:null,nogun:0,hz:0,tick:[]};
 const{P,R}=G,scn=G.scn=new T.Scene;let snap=JSON.stringify(S);
@@ -29,7 +29,7 @@ const zurueck=()=>{Object.assign(S,JSON.parse(snap));start(S.ck)};
 // ---------- the two halves are only in memory one after the other
 const keep=new Set;const leer=()=>{G.W?.sky?.free?.();for(const o of[...scn.children])if(!keep.has(o)){o.traverse?.(m=>{m.geometry?.dispose();for(const k of[].concat(m.material||[]))k.dispose()});scn.remove(o)}scn.environment=null;lampen([],V());for(let i=0;i<4;i++)strahl(i)};
 const TEIL={leiter:'a',dschungel:'a',auto:'a'};
-export async function start(ck){R.clear();G.tick=[];G.akt=[];G.tot=0;G.cam=null;G.ten=G.calm=0;P.hp=S.hp;P.red=0;P.angst=0;P.duck=0;P.speed=1;P.versteckt=0;P.pitch=P.kp=0;P.vel.set(0,0,0);P.air=0;P.dick=0;PO.red=0;PO.flash=0;PO.blur=0;PO.tint.set(1,1,1);PO.sat=1;PO.fade=1;dull(0);kino(0);goal('');hint('');cam.fov=74;cam.updateProjectionMatrix();document.body.classList.remove('fahr');
+export async function start(ck){R.clear();G.tick=[];G.akt=[];G.tot=0;G.cam=null;G.ten=G.calm=0;P.hp=S.hp;P.red=0;P.angst=0;P.duck=0;P.speed=1;P.versteckt=0;P.pitch=P.kp=0;P.vel.set(0,0,0);P.air=0;P.dick=0;PO.red=0;PO.flash=0;PO.blur=0;PO.tint.set(1,1,1);PO.sat=1;PO.fade=1;G.hieb=null;G.schuss=null;G.wf.vor=null;G.wf.cap[2]=5;G.wf.hud();dull(0);kino(0);goal('');hint('');cam.fov=74;cam.updateProjectionMatrix();document.body.classList.remove('fahr');
  for(const n of['urwald','bach','zikade','m_leer','a_leer','a_niedrig','a_hoch'])bed(n,0);G.wf.arms.off();G.wf.am={0:S.am2,2:S.am};G.wf.rl=0;G.wf.hud();IN.hold=IN.gas=IN.brk=0;
  const t=TEIL[ck]||'b';if(G.ph!=t){G.run=0;const l=G.an;if(l){$('#menu').classList.remove('off');$('#menu').classList.add('load');$('#menu').style.display='';$('#go').hidden=true;if($('#k2go'))$('#k2go').hidden=true}rep(.02);await new Promise(r=>setTimeout(r,60));if(G.ph){leer();G.ph=''}const m=t=='a'?await import('./akt1.js'):await import('./akt2.js');await m.bau(scn,x=>rep(.05+.9*x));G.ph=t;G.akt_=m;rep(1);if(l)menuWeg()}
  nogun(0);G.mode='frei';G.akt_.start(ck);G.run=1;PO.ev=PO.evT;U.uT.value+=.01;P.kamera(.016);G.probe=0;R.run((function*(){yield*over(.9,u=>{if(!G.tot)PO.fade=1-u})})())}
@@ -38,7 +38,7 @@ const menuWeg=()=>{const m=$('#menu');m.classList.remove('load');m.classList.add
 // ---------- every picture
 let last=0,rec=0;const zwei=n=>String(n|0).padStart(2,'0');
 export function bild(dt,raw=dt){G.t+=dt;const t=G.t,W=G.W,wf=G.wf;resizeStep(raw);R.step(dt);
- if(G.mode=='frei'&&!G.tot){G.hz+=dt;if(G.hz>7)P.hp=Math.min(100,P.hp+dt*5);nah();P.step(dt,W,1);if(!G.nogun&&!G.wf.busy){if(IN.rel)wf.reload();if(IN.swap)wf.swap();if(IN.fire||IN.hold&&wf.w==0){const s=wf.fire(P);if(s)G.schuss?.(s)}}}
+ if(G.mode=='frei'&&!G.tot){G.hz+=dt;if(G.hz>7)P.hp=Math.min(100,P.hp+dt*5);nah();P.step(dt,W,1);if(!G.nogun&&!G.wf.busy){if(IN.rel)wf.reload();if(IN.swap)wf.swap();if(IN.fire&&wf.leer&&G.hieb)G.hieb();else if(IN.fire||IN.hold&&wf.w==0){const s=wf.fire(P);if(s)G.schuss?.(s)}}}
  else if(G.mode=='szene'){if(!G.cam)P.kamera(dt)}
  else if(G.mode=='frei'){}
  for(const f of G.tick)f(dt,t);W.step(dt,t);for(let i=2;i>0;i--)U.uFoot.value[i].copy(U.uFoot.value[i]);U.uFoot.value[0].set(P.pos.x,P.pos.z,1,0);
@@ -52,6 +52,6 @@ export function bild(dt,raw=dt){G.t+=dt;const t=G.t,W=G.W,wf=G.wf;resizeStep(raw
  if(!G.sim_){draw(scn,dt,t);adapt(raw)}endInput()}
 const nah=()=>{let b=null,bd=9;const e=V(P.pos.x,P.pos.y+P.ey,P.pos.z),d=P.dir();for(const a of G.akt){if(a.wenn&&!a.wenn())continue;const p=typeof a.p=='function'?a.p():a.p,q=p.clone().sub(e),l=Math.hypot(q.x,q.z);if(l>(a.r||1.6)||Math.abs(q.y)>2.4)continue;const c=l<.35?1:(q.x*d.x+q.z*d.z)/(l*Math.hypot(d.x,d.z)||1);if(c<(a.c??.25))continue;const w=l-c;if(w<bd){bd=w;b=a}}hint(b?(typeof b.t=='function'?b.t():b.t):'');if(b&&IN.act){IN.act=0;b.f()}};
 const loop=now=>{requestAnimationFrame(loop);const raw=(now-last)/1000;last=now;if(!G.run||document.hidden||!(raw>0))return;bild(Math.min(.05,raw),raw)};
-export async function boot(){document.body.classList.add('load');size();rep(.01);setS(S);keep.add(G.wf=null);G.wf=await waffe(scn,S.own);keep.delete(null);for(const o of scn.children)keep.add(o);globalThis.K2=G;const ck=Qs.get('ck')||S.ck;await start(ck);G.run=0;
+export async function boot(){document.body.classList.add('load');size();rep(.01);await worteLaden();setS(S);keep.add(G.wf=null);G.wf=await waffe(scn,S.own);keep.delete(null);for(const o of scn.children)keep.add(o);globalThis.K2=G;const ck=Qs.get('ck')||S.ck;await start(ck);G.run=0;
  $('#stat').textContent='Kapitel 2: Die Flucht';$('#menu').classList.remove('load');const go=$('#go');go.hidden=false;go.textContent=ck=='dschungel'||ck=='leiter'?'Kapitel 2 beginnen':'Weiterspielen';document.title='Hospital Elizabeth';document.body.classList.remove('load');bild(.016);
  const los=async()=>{go.hidden=true;document.body.classList.add('play');try{await sound()}catch(e){console.warn(e)}G.mu.start();if(!TOUCH)try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}G.an=1;const c=G.akt_.start;menuWeg();await start(ck)};go.onclick=los;G.los=los;G.start=start;G.save=save;G.bild=bild;G.PO=PO;G.cam_=cam;G.S=S;G.IN=IN;if(!DBG||Qs.has('lauf')){last=performance.now();requestAnimationFrame(loop)}globalThis.K2fertig=1}

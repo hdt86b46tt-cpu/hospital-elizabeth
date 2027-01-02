@@ -23,6 +23,7 @@ export class Fig{
    const k=1-Math.exp(-dt*14);for(let i=0;i<NB;i++)this.q[i].slerp(A.q[i],k);this.r.lerp(A.r,k)}
   for(let i=0;i<NB;i++)this.B[i].quaternion.copy(this.q[i]);b.hips.position.set(this.r.x*.6,this.r.y*ry,this.r.z*.6);
   if(this.ovr&&this.ow>0){const p=this.ovr,w=this.ow;for(let i=0;i<NB;i++){const n=this.B[i].name,a=p[n];q1.setFromEuler(E.set(...(a||[0,0,0]).map(x=>x*R_),'YXZ'));this.B[i].quaternion.slerp(q1,w)}if(p.y!=null)b.hips.position.lerp(v1.set(p.x||0,p.y,p.z||0),w)}
+  if(this.still)for(const n of['hips','spine','chest','neck','head'])b[n].quaternion.identity();
   const add=(n,x,y,z)=>b[n].quaternion.multiply(q1.setFromEuler(E.set(x,y,z,'YXZ')));
   if(this.dead<0){const H=this.hit;H.v+=(-H.x*150-H.v*13)*dt;H.x+=H.v*dt;H.w+=(-H.y*150-H.w*13)*dt;H.y+=H.w*dt;if(Math.abs(H.x)+Math.abs(H.y)>.001){add('chest',-H.x*.6,H.y,0);add('neck',-H.x*.7,H.y*.5,0);add('head',-H.x*.9,H.y*.4,0);add('spine',-H.x*.3,0,0)}if(this.lean)add('spine',this.lean,0,0)}
   for(const n in this.o){const a=this.o[n];add(n,...a)}
