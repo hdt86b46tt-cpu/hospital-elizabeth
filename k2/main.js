@@ -6,6 +6,8 @@ export const G={ph:'',mode:'frei',W:null,P:new Spieler,R:new Reg,akt:[],t:0,mu:n
 const{P,R}=G,scn=G.scn=new T.Scene;let snap=JSON.stringify(S);
 // a line of the player or somebody else, spoken and written
 export const sag=(n,o={})=>{pl(n,o.g??1.15,o);sub(TX[n]||o.t||'',Math.max(1700,dur(n)*1000+350))};
+// thoughts: short, never the same twice in a row, never two at once, and with long silence between
+const DK={};let dkt=-9;export const denk=(k,l,pause=14)=>{const q=DK[k]??={t:-99,o:[]};if(G.tot||G.t<q.t+pause||G.t<dkt+5)return 0;let f=l.filter(x=>!q.o.includes(x));if(!f.length){if(pause>=99)return 0;q.o=q.o.slice(-1);f=l.filter(x=>!q.o.includes(x));if(!f.length)f=l}const x=f[Math.random()*f.length|0];q.o.push(x);q.t=G.t;dkt=G.t;say(x,Math.max(2200,x.length*75));return 1};
 export const save=ck=>{S.hp=Math.max(55,Math.round(P.hp));if(G.wf){S.am=G.wf.am[2];S.am2=G.wf.am[0];S.wp=G.wf.w}sichern(ck);snap=JSON.stringify(S)};
 export const ziel=t=>{G.ziel=t;goal(t)};
 // something to use: shows its words when it is near and in view
@@ -47,9 +49,9 @@ export function bild(dt,raw=dt){G.t+=dt;const t=G.t,W=G.W,wf=G.wf;resizeStep(raw
  // what the gloves and the gun reflect: taken again now and then
  if((G.probe-=dt)<0&&(!G.nogun||wf.arms.root.visible)){G.probe=Q?7:3;const a=wf.arms.root.visible;wf.probe(cam.position);wf.arms.root.visible=a}
  rec+=dt;if((rec*4|0)!=((rec-dt)*4|0)){$('#rec').textContent=zwei(rec/60)+':'+zwei(rec%60)}
- draw(scn,dt,t);adapt(raw);endInput()}
+ if(!G.sim_){draw(scn,dt,t);adapt(raw)}endInput()}
 const nah=()=>{let b=null,bd=9;const e=V(P.pos.x,P.pos.y+P.ey,P.pos.z),d=P.dir();for(const a of G.akt){if(a.wenn&&!a.wenn())continue;const p=typeof a.p=='function'?a.p():a.p,q=p.clone().sub(e),l=Math.hypot(q.x,q.z);if(l>(a.r||1.6)||Math.abs(q.y)>2.4)continue;const c=l<.35?1:(q.x*d.x+q.z*d.z)/(l*Math.hypot(d.x,d.z)||1);if(c<(a.c??.25))continue;const w=l-c;if(w<bd){bd=w;b=a}}hint(b?(typeof b.t=='function'?b.t():b.t):'');if(b&&IN.act){IN.act=0;b.f()}};
 const loop=now=>{requestAnimationFrame(loop);const raw=(now-last)/1000;last=now;if(!G.run||document.hidden||!(raw>0))return;bild(Math.min(.05,raw),raw)};
 export async function boot(){document.body.classList.add('load');size();rep(.01);setS(S);keep.add(G.wf=null);G.wf=await waffe(scn,S.own);keep.delete(null);for(const o of scn.children)keep.add(o);globalThis.K2=G;const ck=Qs.get('ck')||S.ck;await start(ck);G.run=0;
- $('#stat').textContent='Kapitel 2: Die Flucht';$('#menu').classList.remove('load');const go=$('#go');go.hidden=false;go.textContent=ck=='leiter'?'Kapitel 2 beginnen':'Weiterspielen';document.title='Hospital Elizabeth';document.body.classList.remove('load');bild(.016);
+ $('#stat').textContent='Kapitel 2: Die Flucht';$('#menu').classList.remove('load');const go=$('#go');go.hidden=false;go.textContent=ck=='dschungel'||ck=='leiter'?'Kapitel 2 beginnen':'Weiterspielen';document.title='Hospital Elizabeth';document.body.classList.remove('load');bild(.016);
  const los=async()=>{go.hidden=true;document.body.classList.add('play');try{await sound()}catch(e){console.warn(e)}G.mu.start();if(!TOUCH)try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}G.an=1;const c=G.akt_.start;menuWeg();await start(ck)};go.onclick=los;G.los=los;G.start=start;G.save=save;G.bild=bild;G.PO=PO;G.cam_=cam;G.S=S;G.IN=IN;if(!DBG||Qs.has('lauf')){last=performance.now();requestAnimationFrame(loop)}globalThis.K2fertig=1}

@@ -17,7 +17,7 @@ export class Fig{
  lod(d){const g=this.res.gs[d<(Q?5:9)?0:d<(Q?16:28)?1:2];if(this.mesh.geometry!=g)this.mesh.geometry=g}
  // fixed posture, angles in degrees: {bone:[x,y,z], y:height of the hips, z}
  pose(p,w=1){this.ovr=p;this.ow=w}
- update(dt,{h=null,lookW=1}={}){const b=this.b,ry=this.res.j.ry;this.t+=dt;
+ update(dt,{h=null,lookW=1}={}){const b=this.b,ry=this.res.j.ry||.96;this.t+=dt;
   if(this.dead>=0){this.dead+=dt;const c=CL.die,f=Math.min(this.dead*30*1.25,c.f-1.01);smp(c,f,A);const k=Math.min(1,this.dead/.25);for(let i=0;i<NB;i++)this.q[i].slerp(A.q[i],k<1?1-Math.exp(-dt*16):1);this.r.lerp(A.r,k<1?1-Math.exp(-dt*16):1)}
   else{const v=this.sp,wr=ss(1.7,2.8,v),wi=1-ss(.05,.7,v),cyc=wr>.5?mix(2.02,2.75,ss(2.6,4.6,v)):mix(1.05,1.4,ss(.7,1.9,v));this.ph=(this.ph+dt*v/cyc*(this.back?-1:1))%1;const c=da(this.idle),len=c.f/c.fps;mstep(this.idle,(this.t%len)/len,A);if(wi<1){mstep(this.gait||'g6',this.ph,B);const u=1-wi;for(let i=0;i<NB;i++)A.q[i].slerp(B.q[i],u);A.r.lerp(B.r,u)}if(wr>0){mstep('r1',this.ph,B);for(let i=0;i<NB;i++)A.q[i].slerp(B.q[i],wr);A.r.lerp(B.r,wr)}
    const k=1-Math.exp(-dt*14);for(let i=0;i<NB;i++)this.q[i].slerp(A.q[i],k);this.r.lerp(A.r,k)}

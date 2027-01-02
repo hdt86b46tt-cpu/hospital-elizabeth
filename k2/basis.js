@@ -170,7 +170,7 @@ export class Music{start(){const x=snd.x;if(!x||this.on)return;this.on=1;const o
 // a single sustained signal for the news: two bright notes
 export const gong=(g=.2)=>{const x=snd.x;if(!x)return;[[523,0],[659,.16],[784,.32],[784,.62]].forEach(([h,a],i)=>{const s=x.createOscillator(),v=x.createGain(),t=x.currentTime+a;s.type='triangle';s.frequency.value=h;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.012);v.gain.exponentialRampToValueAtTime(.001,t+.7);s.connect(v).connect(snd.dry);s.start(t);s.stop(t+.8)})};
 // ---------- saves
-const KEY='he_k2';export const S=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')}catch{}return{ck:'leiter',hp:100,am:5,am2:30,g:[2,2],own:[2],wp:2,key:0,...s}})();
+const KEY='he_k2';export const S=(()=>{let s={};try{s=JSON.parse(localStorage.getItem(KEY)||'{}')}catch{}return{ck:'dschungel',hp:100,am:5,am2:30,g:[2,2],own:[2],wp:2,key:0,...s}})();
 export const save=ck=>{S.ck=ck;try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};export const wipe=()=>{try{localStorage.removeItem(KEY)}catch{}};
 // ---------- the director: scenes are generators. yield number = seconds, yield function = until true
 export class Reg{constructor(){this.l=[]}run(g){const o={g,w:0,on:1};this.l.push(o);this.one(o,0);return o}stop(o){if(o)o.on=0}clear(){this.l=[]}
